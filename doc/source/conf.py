@@ -58,6 +58,7 @@ sphinx_gallery_conf = {
     "write_computation_times": False,  # do not write computation times
     "remove_config_comments": True,  # remove comments that start with sphinx_gallery_
     "show_signature": False,  # do not show function signatures in the gallery
+    "inspect_global_variables": False,
 }
 
 
