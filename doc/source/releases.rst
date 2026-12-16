@@ -10,15 +10,19 @@ Releases
 
 
 -------------
-Version 0.5.1
+Version 0.6.0
 -------------
-- Added `Circle` class for drawing circles in the optical diagram.
-- Updated the elements included in the documentation.
-
+- Added `typing` module for type hints of positions and vectors.
+- Clarified the names of the classes to avoid confusion between the publicly re-exported classes at the top level of the package and the internal classes in the private modules. All public classes are now re-exported at the top level of the package without the leading underscore, while the internal implementation classes in the private modules have been renamed to have a leading underscore. For example, the public `Fiber` class is now re-exported at the top level of the package, while the internal implementation class in `_fiber.py` is now named `_Fiber`.
 
 -----------------
 Previous Releases
 -----------------
+
+Version 0.5.1
+-------------
+- Added `Circle` class for drawing circles in the optical diagram.
+- Updated the elements included in the documentation.
 
 Version 0.5.0
 -------------
