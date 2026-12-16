@@ -10,7 +10,7 @@ from ._base import _UP as UP
 from ._base import _get_normal_vector as get_normal_vector
 from ._base import _Group as Group
 from ._base import _OpticalElement as OpticalElement
-from .typing import Position, PositionLike, Vector, VectorLike
+from .typing import PositionLike, VectorLike
 
 __all__ = ["_Fiber", "_FiberSplitter", "_FiberCoupler"]  # noqa: RUF022
 
@@ -621,7 +621,7 @@ class _FiberSplitter(Group):
         if self._show_out_b:
             ax.add_patch(self.out_b_point._get_mpl_artist())
         if self._show_labels:
-            from ._annotations import Label
+            from ._annotations import _Label as Label
 
             A = self._axis
 
@@ -968,7 +968,7 @@ class _FiberCoupler(Group):
         if self._show_out_b:
             ax.add_patch(self.out_b_point._get_mpl_artist())
         if self._show_labels:
-            from ._annotations import Label
+            from ._annotations import _Label as Label
 
             A = self._axis
 
