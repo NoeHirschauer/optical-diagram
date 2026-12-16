@@ -2,9 +2,15 @@ import numpy as np
 from matplotlib.patches import FancyArrowPatch
 from matplotlib.patches import Polygon as MplPolygon
 
-from ._base import OpticalSystem
+from ._base import _ORIGIN as ORIGIN
+from ._base import _OpticalSystem as OpticalSystem
 
-__all__ = ["PlaneMirror", "ConcaveMirror", "ConvexMirror", "BeamSplitter"]  # noqa: RUF022
+__all__ = [  # noqa: RUF022
+    "_PlaneMirror",
+    "_ConcaveMirror",
+    "_ConvexMirror",
+    "_BeamSplitter",
+]
 
 
 class _Mirror(OpticalSystem):
@@ -55,12 +61,10 @@ class _Mirror(OpticalSystem):
         return new_dir / np.linalg.norm(new_dir)
 
 
-class PlaneMirror(_Mirror):
+class _PlaneMirror(_Mirror):
     """A flat mirror represented by a straight line."""
 
-    def __init__(self, position=None, size=1, angle=0, **kwargs):
-        if position is None:
-            position = (0.0, 0.0)
+    def __init__(self, position=ORIGIN, size=1, angle=0, **kwargs):
         super().__init__(position, size, angle, focal_length=np.inf, **kwargs)
 
     def _get_mpl_artist(self):
@@ -70,14 +74,14 @@ class PlaneMirror(_Mirror):
         return FancyArrowPatch(pts[0], pts[1], **style)
 
 
-class ConcaveMirror(_Mirror):
+class _ConcaveMirror(_Mirror):
     """A converging mirror (f > 0) represented by ``]`` (for light coming from the left)."""
 
-    def __init__(self, position=None, size=1, focal_length=None, angle=0.0, **kwargs):
+    def __init__(self, position=ORIGIN, size=1, angle=0.0, focal_length=None, **kwargs):
         # make sure focal_length is positive
         if focal_length is not None and focal_length <= 0:
             raise ValueError("ConcaveMirror must have positive focal_length")
-        
+
         super().__init__(position or (0, 0), size, angle, focal_length, **kwargs)
 
     def _get_mpl_artist(self):
@@ -87,14 +91,14 @@ class ConcaveMirror(_Mirror):
         return FancyArrowPatch(pts[0], pts[1], **style)
 
 
-class ConvexMirror(_Mirror):
+class _ConvexMirror(_Mirror):
     """A diverging mirror (f < 0) represented by ``[`` (for light coming from the left)."""
 
-    def __init__(self, position=None, size=1, focal_length=None, angle=0.0, **kwargs):
+    def __init__(self, position=ORIGIN, size=1, angle=0.0, focal_length=None, **kwargs):
         # make sure focal_length is negative
         if focal_length is not None and focal_length >= 0:
             raise ValueError("ConvexMirror must have negative focal_length")
-        
+
         super().__init__(position or (0, 0), size, angle, focal_length, **kwargs)
 
     def _get_mpl_artist(self):
@@ -104,7 +108,7 @@ class ConvexMirror(_Mirror):
         return FancyArrowPatch(pts[0], pts[1], **style)
 
 
-class BeamSplitter(OpticalSystem):
+class _BeamSplitter(OpticalSystem):
     """A cubic BeamSplitter represented by a box with a diagonal.
 
     By default, the diagonal splits the cube from bottom-left to top-right.
@@ -121,17 +125,17 @@ class BeamSplitter(OpticalSystem):
         denom = np.dot(ray_direction, normal)
         if np.isclose(denom, 0):
             return None
-        
+
         t = np.dot(self.center - ray_origin, normal) / denom
         if t < 1e-9:
             return None
-        
+
         intersection = ray_origin + t * ray_direction
         # Check against diagonal length (size * sqrt(2))
         dist = np.linalg.norm(intersection - self.center)
         if dist > (self.size * np.sqrt(2)) / 2:
             return None
-        
+
         return intersection
 
     def _interact(self, ray_origin, ray_direction, next_element_center=None):
@@ -142,7 +146,7 @@ class BeamSplitter(OpticalSystem):
 
         Notes
         -----
-        
+
         The reflection is calculated assuming that the beamsplitter acts either like
         a plane mirror (reflection) or lets the ray pass straight through (transmission).
         The choice between reflection and transmission is made by checking which
@@ -196,5 +200,5 @@ class BeamSplitter(OpticalSystem):
         style = self._style.copy()
         style.setdefault("closed", False)  # so it doesn't close back from diagonal end
         style.setdefault("joinstyle", "round")  # avoid weird angles at the diagonal
-        
+
         return MplPolygon(all_verts, **style)

@@ -3,24 +3,28 @@ from typing import Literal, Self
 import numpy as np
 from matplotlib.patches import PathPatch
 from matplotlib.path import Path
-from numpy.typing import ArrayLike
 
-from ._annotations import Point
-from ._base import RIGHT, UP, Group, OpticalElement, get_normal_vector
+from ._annotations import _Point as Point
+from ._base import _RIGHT as RIGHT
+from ._base import _UP as UP
+from ._base import _get_normal_vector as get_normal_vector
+from ._base import _Group as Group
+from ._base import _OpticalElement as OpticalElement
+from .typing import Position, PositionLike, Vector, VectorLike
 
-__all__ = ["Fiber", "FiberSplitter", "FiberCoupler"]  # noqa: RUF022
+__all__ = ["_Fiber", "_FiberSplitter", "_FiberCoupler"]  # noqa: RUF022
 
 
-class Fiber(OpticalElement):
-    """
-    Connects two points or elements with a smooth cubic spline.
+class _Fiber(OpticalElement):
+    """Connects two points or elements with a smooth cubic spline.
+
     Endpoints are full Point objects, supporting raytracing and alignment.
     """
 
     def __init__(
         self,
-        start: ArrayLike | OpticalElement,
-        end: ArrayLike | OpticalElement,
+        start: PositionLike | OpticalElement,
+        end: PositionLike | OpticalElement,
         angle_start: float = 0.0,
         angle_end: float = 0.0,
         stiffness: float = 0.5,
@@ -29,9 +33,9 @@ class Fiber(OpticalElement):
         """
         Parameters
         ----------
-        start : ArrayLike or OpticalElement
+        start : PositionLike or OpticalElement
             Starting coordinates or an element with .center used as start position.
-        end : ArrayLike or OpticalElement
+        end : PositionLike or OpticalElement
             Ending coordinates or an element with .center used as end position.
         angle_start : float, optional
             Tangent angle at the start point in degrees. Default is 0.0.
@@ -56,14 +60,17 @@ class Fiber(OpticalElement):
         # 3. Create endpoints as Point objects
         # We pass the fiber's color to the dots so they match by default
         dot_color = kwargs.get("color")
+
         self.start_point: Point = Point(p0_pos, color=dot_color)
         """The starting point of the fiber."""
         self.end_point: Point = Point(p3_pos, color=dot_color)
         """The ending point of the fiber."""
-
-        self.angle_start = float(angle_start)
-        self.angle_end = float(angle_end)
-        self.stiffness = stiffness
+        self.angle_start: float = float(angle_start)
+        """Tangent angle at the start point in degrees."""
+        self.angle_end: float = float(angle_end)
+        """Tangent angle at the end point in degrees."""
+        self.stiffness: float = stiffness
+        """Stiffness of the fiber."""
         self._show_start = False
         self._show_end = False
 
@@ -142,8 +149,7 @@ class Fiber(OpticalElement):
     # --- Drawing ---
 
     def show_connections(self, start: bool = True, end: bool = True):
-        """
-        Toggle visibility of the endpoint markers.
+        """Toggle visibility of the endpoint markers.
 
         Parameters
         ----------
@@ -174,16 +180,15 @@ class Fiber(OpticalElement):
 
     @property
     def color(self):
-        """Shorthand color. Proxies to edgecolor for the fiber line"""
+        """Shorthand color. Proxies to edgecolor for the fiber line
+
+        Setting this also updates the endpoint marker colors to match the fiber line
+        color for visual consistency.
+        """
         return self._style.get("edgecolor")
 
     @color.setter
     def color(self, value):
-        """Set shorthand color for the fiber line (proxies to edgecolor).
-
-        This also updates the `color` of the endpoint markers to match the fiber line
-        color for visual consistency.
-        """
         if value is None:
             self._style.pop("edgecolor", None)
         else:
@@ -212,23 +217,23 @@ class Fiber(OpticalElement):
             ax.add_patch(self.end_point._get_mpl_artist())
 
 
-class FiberSplitter(Group):
-    """Composite element: `Group` of two `Fibers` sharing a common input `Point`.
+class _FiberSplitter(Group):
+    """Composite element: `Group` of two `.Fiber` objects sharing a common input `Point`.
 
     Notes
     -----
 
-    The two `Fiber` objects are the only elements in the `Group`, and they share a common
-    input `Point` at the start of the splitter. Transformations applied to the
-    `FiberSplitter` are propagated to the internal `Fiber` objects, ensuring that the
+    The two `.Fiber` objects are the only elements in the `.Group`, and they share a
+    common input `.Point` at the start of the splitter. Transformations applied to the
+    `.FiberSplitter` are propagated to the internal `.Fiber` objects, ensuring that the
     splitter behaves as a single cohesive element in the optical diagram.
 
     """
 
     def __init__(
         self,
-        input_pos: ArrayLike | OpticalElement,
-        axis: ArrayLike = RIGHT,
+        input_pos: PositionLike | OpticalElement,
+        axis: VectorLike = RIGHT,
         length: float = 1.0,
         height: float = 1.0,
         alignment: Literal["center", "top", "bottom"] = "center",
@@ -237,9 +242,9 @@ class FiberSplitter(Group):
         """
         Parameters
         ----------
-        input_pos : ArrayLike or OpticalElement
+        input_pos : PositionLike or OpticalElement
             Input coordinates or an element with .center used as input position.
-        axis : ArrayLike, optional
+        axis : VectorLike, optional
             Axial direction from outputs toward the input. Defaults to RIGHT
         length : float, optional
             Axial distance from outputs to input. Default is 1.0.
@@ -305,8 +310,8 @@ class FiberSplitter(Group):
             raise ValueError("alignment must be 'center', 'top' or 'bottom'")
 
         # Create internal Fibers and and map their Points to this object's Points
-        fa = Fiber(input_pos, out_a_pos, **kwargs)
-        fb = Fiber(input_pos, out_b_pos, **kwargs)
+        fa = _Fiber(input_pos, out_a_pos, **kwargs)
+        fb = _Fiber(input_pos, out_b_pos, **kwargs)
 
         self.input_point: Point = fa.start_point  # shared input Point
         """The input point of the splitter."""
@@ -314,9 +319,9 @@ class FiberSplitter(Group):
         """The output point A of the splitter."""
         self.out_b_point: Point = fb.end_point  # output B Point
         """The output point B of the splitter."""
-        self.fiber_a: Fiber = fa
+        self.fiber_a: _Fiber = fa
         """The internal Fiber connecting the input to output A."""
-        self.fiber_b: Fiber = fb
+        self.fiber_b: _Fiber = fb
         """The internal Fiber connecting the input to output B."""
 
         # Initialize as a Group containing only the Fibers for correct transforms
@@ -505,8 +510,7 @@ class FiberSplitter(Group):
     def show_connections(
         self, input: bool = True, out_a: bool = True, out_b: bool = True
     ) -> Self:
-        """
-        Toggle visibility of the endpoint markers. Chainable.
+        """Toggle visibility of the endpoint markers. Chainable.
 
         Parameters
         ----------
@@ -575,7 +579,7 @@ class FiberSplitter(Group):
         return super().flip(axis, about_point)
 
     # override the move_to method such that the anchor is the input and not center point
-    def move_to(self, position: ArrayLike | OpticalElement):
+    def move_to(self, position: PositionLike | OpticalElement):
         """Move the splitter so that its input point is placed at ``position``.
 
         This overrides the base `Group.move_to` behavior, which typically uses
@@ -585,7 +589,7 @@ class FiberSplitter(Group):
 
         Parameters
         ----------
-        position : ArrayLike or OpticalElement
+        position : PositionLike or OpticalElement
             Target location for the input point. May be an object with a
             ``center`` attribute or an array-like ``(x, y)`` coordinate.
         """
@@ -632,7 +636,7 @@ class FiberSplitter(Group):
             point_labels.draw(ax)
 
 
-class FiberCoupler(Group):
+class _FiberCoupler(Group):
     """Coupler between 2 channels (2 inputs, 2 outputs)
 
     Implemented as a Group of 4 Fibers to be able to independently control the center
@@ -642,8 +646,8 @@ class FiberCoupler(Group):
 
     def __init__(
         self,
-        position: ArrayLike | OpticalElement,
-        axis: ArrayLike = RIGHT,
+        position: PositionLike | OpticalElement,
+        axis: VectorLike = RIGHT,
         height: float = 1.0,
         length: float = 1.0,
         min_separation: float = 0.1,
@@ -652,9 +656,9 @@ class FiberCoupler(Group):
         """
         Parameters
         ----------
-        position : ArrayLike or OpticalElement
+        position : PositionLike or OpticalElement
             Center position of the coupler.
-        axis : ArrayLike, optional
+        axis : VectorLike, optional
             Axial direction from inputs to outputs. Default is RIGHT.
         height : float, optional
             Transverse separation between the two channels. Default is 1.0.
@@ -700,11 +704,11 @@ class FiberCoupler(Group):
         # This keeps the input/output endpoints fixed while allowing the center
         # separation (distance between mid_a and mid_b) to be adjusted independently
         # of the overall coupler geometry.
-        fa1 = Fiber(in_a, mid_a, **kwargs)
-        fa2 = Fiber(mid_a, out_a, **kwargs)
+        fa1 = _Fiber(in_a, mid_a, **kwargs)
+        fa2 = _Fiber(mid_a, out_a, **kwargs)
 
-        fb1 = Fiber(in_b, mid_b, **kwargs)
-        fb2 = Fiber(mid_b, out_b, **kwargs)
+        fb1 = _Fiber(in_b, mid_b, **kwargs)
+        fb2 = _Fiber(mid_b, out_b, **kwargs)
 
         # store point references (corners & mids)
         self.in_a_point: Point = fa1.start_point

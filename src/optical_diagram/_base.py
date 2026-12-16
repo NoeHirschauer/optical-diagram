@@ -3,50 +3,56 @@ from collections.abc import Iterable
 from copy import deepcopy
 from typing import Self
 
+import matplotlib.pyplot as plt
 import numpy as np
 from numpy.typing import ArrayLike
 
+from .typing import Position, PositionLike, Vector, VectorLike
+
 __all__ = [  # noqa: RUF022
-    "RIGHT",
-    "LEFT",
-    "UP",
-    "DOWN",
-    "UR",
-    "UL",
-    "DR",
-    "DL",
-    "ORIGIN",
-    "OpticalElement",
-    "OpticalSystem",
-    "Group",
-    "get_axis_direction",
-    "get_normal_direction",
-    "get_normal_vector",
+    "_RIGHT",
+    "_LEFT",
+    "_UP",
+    "_DOWN",
+    "_UR",
+    "_UL",
+    "_DR",
+    "_DL",
+    "_ORIGIN",
+    "_OpticalElement",
+    "_OpticalSystem",
+    "_Group",
+    "_get_axis_direction",
+    "_get_normal_direction",
+    "_get_normal_vector",
 ]
 
 # Constants
-RIGHT: np.ndarray = np.array((1.0, 0.0))
+_RIGHT: Vector = np.array((1.0, 0.0))
 """Unit vector pointing to the right ``(1, 0)``."""
-LEFT: np.ndarray = np.array((-1.0, 0.0))
+_LEFT: Vector = np.array((-1.0, 0.0))
 """Unit vector pointing to the left ``(-1, 0)``."""
-UP: np.ndarray = np.array((0.0, 1.0))
+_UP: Vector = np.array((0.0, 1.0))
 """Unit vector pointing up ``(0, 1)``."""
-DOWN: np.ndarray = np.array((0.0, -1.0))
+_DOWN: Vector = np.array((0.0, -1.0))
 """Unit vector pointing down ``(0, -1)``."""
-ORIGIN: np.ndarray = np.array((0.0, 0.0))
+_ORIGIN: Position = np.array((0.0, 0.0))
 """The origin ``(0, 0)``."""
 
-UR: np.ndarray = UP + RIGHT
+_UR: Vector = _UP + _RIGHT
 """Vector pointing up and to the right ``(1, 1)``."""
-UL: np.ndarray = UP + LEFT
+_UL: Vector = _UP + _LEFT
 """Vector pointing up and to the left ``(-1, 1)``."""
-DR: np.ndarray = DOWN + RIGHT
+_DR: Vector = _DOWN + _RIGHT
 """Vector pointing down and to the right ``(1, -1)``."""
-DL: np.ndarray = DOWN + LEFT
+_DL: Vector = _DOWN + _LEFT
 """Vector pointing down and to the left ``(-1, -1)``."""
 
+# simple alias for type hinting
+type OpticalElement = _OpticalElement
 
-class OpticalElement(ABC):
+
+class _OpticalElement(ABC):
     """
     Abstract base class for all optical elements.
 
@@ -58,18 +64,18 @@ class OpticalElement(ABC):
 
     def __init__(
         self,
-        position: ArrayLike | "OpticalElement" = ORIGIN,  # noqa: TC010
+        position: PositionLike | OpticalElement = _ORIGIN,
         size: float = 1,
         angle: float = 0.0,
         **kwargs,
-    ):
+    ) -> None:
         """
         Parameters
         ----------
-        position : ArrayLike or OpticalElement
+        position : PositionLike or OpticalElement
             The (x, y) coordinates of the center. Can be a sequence of 2 numbers or an
-            instance of `~optical_diagram.OpticalElement` whose `center` coordinates
-            will be used. Defaults to `~optical_diagram.ORIGIN` = ``(0, 0)``.
+            instance of :class:`.OpticalElement` whose `center` coordinates will be used.
+            Defaults to :attr:`~optical_diagram.ORIGIN` = ``(0, 0)``.
         size : float
             Characteristic size (diameter for lens, side for square). Defaults to ``1.0``
         angle : float
@@ -77,7 +83,7 @@ class OpticalElement(ABC):
         **kwargs
             Style arguments passed to `matplotlib.patches.Patch` (color, alpha, etc).
         """
-        if isinstance(position, OpticalElement):
+        if isinstance(position, _OpticalElement):
             _position = position.center
         else:
             _position = position
@@ -117,7 +123,7 @@ class OpticalElement(ABC):
     # Geometric Properties
     # -------------------------------------------------------------------------
     @property
-    def center(self) -> np.ndarray:
+    def center(self) -> Position:
         """The current (`x`, `y`) center of the element.
 
         This property can be set directly to move the element, or it can be modified via
@@ -127,49 +133,129 @@ class OpticalElement(ABC):
         return self._center
 
     @center.setter
-    def center(self, value):
+    def center(self, value: PositionLike):
         self._center = np.asarray(value, dtype=float)
 
     @property
     def x(self) -> float:
-        """The current x-coordinate of the element's `center`."""
+        """The current x-coordinate of the element's `center`.
+
+        Setting this property directly will move the element horizontally, while leaving
+        the y-coordinate unchanged.
+        """
         return self._center[0]
 
     @x.setter
-    def x(self, value):
+    def x(self, value: float) -> None:
         self._center[0] = float(value)
+
+    def set_x(self, value: float) -> Self:
+        """Set the x-coordinate of the element's `center` and return self for chaining.
+
+        Parameters
+        ----------
+        value : float
+            The new x-coordinate for the element's center.
+
+        Returns
+        -------
+        Self
+            The element itself, for chaining.
+        """
+        self.x = value
+        return self
 
     @property
     def y(self) -> float:
-        """The current y-coordinate of the element's `center`."""
+        """The current y-coordinate of the element's `center`.
+
+        Setting this property directly will move the element vertically, while leaving
+        the x-coordinate unchanged.
+        """
         return self._center[1]
 
     @y.setter
-    def y(self, value):
+    def y(self, value: float) -> None:
         self._center[1] = float(value)
+
+    def set_y(self, value: float) -> Self:
+        """Set the y-coordinate of the element's `center` and return self for chaining.
+
+        Parameters
+        ----------
+        value : float
+            The new y-coordinate for the element's center.
+
+        Returns
+        -------
+        Self
+            The element itself, for chaining.
+        """
+        self.y = value
+        return self
 
     @property
     def size(self) -> float:
-        """The current characteristic size of the element."""
+        """The current characteristic size of the element.
+
+        Setting this property directly will resize the element, while leaving its
+        position and orientation unchanged.
+        """
         return self._size
 
     @size.setter
-    def size(self, value):
+    def size(self, value: float) -> None:
         self._size = float(value)
+
+    def set_size(self, value: float) -> Self:
+        """Set the characteristic size of the element and return self for chaining.
+
+        Parameters
+        ----------
+        value : float
+            The new characteristic size for the element.
+
+        Returns
+        -------
+        Self
+            The element itself, for chaining.
+        """
+        self.size = value
+        return self
 
     @property
     def angle(self) -> float:
-        """The current rotation angle in degrees."""
+        """The current rotation angle in degrees.
+
+        Setting this property directly will rotate the element, while leaving its
+        position and size unchanged.
+        """
         return self._angle
 
     @angle.setter
     def angle(self, value):
         self._angle = float(value)
 
+    def set_angle(self, value: float) -> Self:
+        """Set the rotation angle of the element and return self for chaining.
+
+        Parameters
+        ----------
+        value : float
+            The new rotation angle in degrees.
+
+        Returns
+        -------
+        Self
+            The element itself, for chaining.
+        """
+        self.angle = value
+        return self
+
     # -------------------------------------------------------------------------
     # Creation & Duplication
     # -------------------------------------------------------------------------
-    def copy(self) -> Self:
+    def copy(self) -> OpticalElement:
         """Return a deep copy of this element.
 
         This is useful for creating multiple identical or similar elements
@@ -177,7 +263,7 @@ class OpticalElement(ABC):
 
         Returns
         -------
-        Self
+        OpticalElement
             A new instance of the same class with identical properties, independent of
             the original.
         """
@@ -229,13 +315,13 @@ class OpticalElement(ABC):
         pts = self._get_critical_points()
         return np.min(pts[:, 0]), np.min(pts[:, 1]), np.max(pts[:, 0]), np.max(pts[:, 1])
 
-    def get_edge(self, direction: ArrayLike) -> np.ndarray:
+    def get_edge(self, direction: VectorLike) -> Position:
         """Get the (x, y) point on the bounding box in a specific direction.
 
         Parameters
         ----------
-        direction : ArrayLike
-            Vector indicating direction (e.g. `RIGHT`, `UP`).
+        direction : VectorLike
+            Vector indicating direction (e.g. `~optical_diagram.RIGHT`, ``(-1, 3)``.
         """
         min_x, min_y, max_x, max_y = self.get_boundary_box()
         center_box = np.array([(min_x + max_x) / 2, (min_y + max_y) / 2])
@@ -251,33 +337,33 @@ class OpticalElement(ABC):
     # -------------------------------------------------------------------------
     # Physical Utilities (for ray tracing)
     # -------------------------------------------------------------------------
-    def get_normal_vector(self) -> np.ndarray:
+    def get_normal_vector(self) -> Vector:
         """Returns a vector normal to the element's plane."""
         theta = np.deg2rad(self.angle)
         # Assuming element lies along local Y, normal is along local X
         # Rotated by theta:
         return np.array([np.cos(theta), np.sin(theta)])
 
-    def get_direction_vector(self) -> np.ndarray:
+    def get_direction_vector(self) -> Vector:
         """Returns the vector pointing along the element's surface."""
         theta = np.deg2rad(self.angle)
         return np.array([-np.sin(theta), np.cos(theta)])
 
     def _intersect(
-        self, ray_origin: ArrayLike, ray_direction: ArrayLike
-    ) -> np.ndarray | None:
+        self, ray_origin: PositionLike, ray_direction: VectorLike
+    ) -> Position | None:
         r"""Calculate intersection point of a ray with this element's plane.
 
         Parameters
         ----------
-        ray_origin : ArrayLike
+        ray_origin : PositionLike
             The (x, y) starting point of the ray.
-        ray_direction : ArrayLike
-            The (x, y) direction vector of the ray (should be normalized).
+        ray_direction : VectorLike
+            The (x, y) direction vector of the ray (must be normalized).
 
         Returns
         -------
-        intersection : np.array or None
+        intersection : Position or None
             The (x, y) intersection point, or None if no intersection occurs.
 
         Notes
@@ -296,6 +382,9 @@ class OpticalElement(ABC):
         # Plane equation: (P - Center) . Normal = 0
         # Ray equation: P = Origin + t * Direction
         # Solve for t: t = (Center - Origin) . Normal / (Direction . Normal)
+
+        ray_origin = np.asarray(ray_origin, dtype=float)
+        ray_direction = np.asarray(ray_direction, dtype=float)
 
         normal = self.get_normal_vector()
         denom = np.dot(ray_direction, normal)
@@ -320,10 +409,10 @@ class OpticalElement(ABC):
 
     def _interact(
         self,
-        ray_origin: ArrayLike,
-        ray_direction: ArrayLike,
-        next_element_center: ArrayLike | None = None,
-    ) -> np.ndarray:
+        ray_origin: PositionLike,
+        ray_direction: VectorLike,
+        next_element_center: PositionLike | None = None,
+    ) -> Vector:
         """Physics logic: How does this element alter an incoming ray?
 
         This method should be overridden by subclasses representing lenses, mirrors, etc.
@@ -331,16 +420,16 @@ class OpticalElement(ABC):
 
         Parameters
         ----------
-        ray_origin : ArrayLike
+        ray_origin : PositionLike
             Incoming ray origin point.
-        ray_direction : ArrayLike
+        ray_direction : VectorLike
             Incoming direction vector.
-        next_element_center : ArrayLike, optional
+        next_element_center : PositionLike, optional
             Center of the next optical element in the ray path (if applicable).
 
         Returns
         -------
-        new_direction : np.ndarray
+        new_direction : Vector
             The normalized direction vector after interaction.
 
         Notes
@@ -350,17 +439,18 @@ class OpticalElement(ABC):
         this call signature must be maintained for compatibility with ray tracing logic.
         """
         # Default behavior: Pass through unchanged (Glass slab / Window / Free space)
-        return ray_direction
+        ray_direction = np.asarray(ray_direction, dtype=float)
+        return ray_direction / np.linalg.norm(ray_direction)  # Ensure normalized
 
     # -------------------------------------------------------------------------
     # Transformations (Chainable)
     # -------------------------------------------------------------------------
-    def move_to(self, target: ArrayLike | "OpticalElement") -> Self:  # noqa: TC010
-        """Move the center of the element to the specified point.
+    def move_to(self, target: PositionLike | OpticalElement) -> Self:
+        """Move the center of the element to the specified point (chainable).
 
         Parameters
         ----------
-        target : ArrayLike or OpticalElement
+        target : PositionLike or OpticalElement
             The point ``(x, y)`` to move to, or an `~optical_diagram.OpticalElement`
             whose `center` coordinates will be used as target
 
@@ -368,26 +458,38 @@ class OpticalElement(ABC):
         -------
         Self
             The instance itself (for chaining).
+
+        See Also
+        --------
+        shift : Translate the element by a vector instead of moving to a specific point.
+        set_x : Directly set the x-coordinate.
+        set_y : Directly set the y-coordinate.
         """
-        if isinstance(target, OpticalElement):
+        if isinstance(target, _OpticalElement):
             target = target.center
         else:
             target = np.asarray(target)
         self.center = target
         return self
 
-    def shift(self, vector: ArrayLike) -> Self:
-        """Translate the element by a vector.
+    def shift(self, vector: VectorLike) -> Self:
+        """Translate the element by a vector (chainable).
 
         Parameters
         ----------
-        vector : ArrayLike
+        vector : VectorLike
             (dx, dy) translation vector.
 
         Returns
         -------
         Self
             The instance itself (for chaining).
+
+        See Also
+        --------
+        move_to : Move the element to a specific point instead of shifting.
+        set_x : Directly set the x-coordinate without shifting.
+        set_y : Directly set the y-coordinate without shifting.
         """
         self.center = self.center + np.asarray(vector)
         return self
@@ -395,29 +497,33 @@ class OpticalElement(ABC):
     def rotate(
         self,
         angle_degrees: float,
-        about_point: ArrayLike | "OpticalElement" | None = None,  # noqa: TC010
+        about_point: PositionLike | OpticalElement | None = None,
     ) -> Self:
-        """Rotate the element.
+        """Rotate the element (chainable).
 
         Parameters
         ----------
         angle_degrees : float
             Angle to add to current rotation.
-        about_point : ArrayLike or OpticalElement or None, optional
+        about_point : PositionLike or OpticalElement or None, optional
             Point to rotate about. If an `~optical_diagram.OpticalElement` is provided,
-            its `center` is used as the pivot point. If None, rotates about `self.
-            center`. Defaults to None.
+            its `center` is used as the pivot point. If None, rotates about
+            `self.center`. Defaults to None.
 
         Returns
         -------
         Self
             The instance itself (for chaining).
+
+        See Also
+        --------
+        set_angle : Directly set the angle without rotating about a point.
         """
         self._angle += angle_degrees
 
         # If rotating about a specific point, we must also update the center position
         if about_point is not None:
-            if isinstance(about_point, OpticalElement):
+            if isinstance(about_point, _OpticalElement):
                 about_point = about_point.center
             else:
                 about_point = np.asarray(about_point, float)
@@ -434,18 +540,18 @@ class OpticalElement(ABC):
 
     def flip(
         self,
-        axis: ArrayLike = UP,
-        about_point: ArrayLike | "OpticalElement" | None = None,  # noqa: TC010
+        axis: VectorLike = _UP,
+        about_point: PositionLike | OpticalElement | None = None,
     ) -> Self:
-        """Mirror the element across an axis passing through a point.
+        """Mirror the element across an axis passing through a point (chainable).
 
         Parameters
         ----------
-        axis : ArrayLike
+        axis : VectorLike
             Vector defining the line of reflection (e.g., `~optical_diagram.UP` for
             vertical flip, `~optical_diagram.RIGHT` for horizontal flip).
             Defaults to `~optical_diagram.UP`.
-        about_point : ArrayLike or OpticalElement or None, optional
+        about_point : PositionLike or OpticalElement or None, optional
             Point the reflection axis passes through.
             If an `~optical_diagram.OpticalElement` is provided, its `center` is used.
             If None, flips about the instance's `center`. Defaults to None.
@@ -458,7 +564,7 @@ class OpticalElement(ABC):
         # 1. Resolve the pivot (about_point)
         if about_point is None:
             pivot = self.center
-        elif isinstance(about_point, OpticalElement):
+        elif isinstance(about_point, _OpticalElement):
             pivot = about_point.center
         else:
             pivot = np.asarray(about_point, float)
@@ -485,7 +591,7 @@ class OpticalElement(ABC):
     def scale(
         self,
         scale_factor: float,
-        about_point: ArrayLike | "OpticalElement" | None = None,  # noqa: TC010
+        about_point: PositionLike | OpticalElement | None = None,
     ) -> Self:
         """Scale the element's size and potentially its position.
 
@@ -493,7 +599,7 @@ class OpticalElement(ABC):
         ----------
         scale_factor : float
             Factor to multiply the current size by.
-        about_point : ArrayLike or OpticalElement or None, optional
+        about_point : PositionLike or OpticalElement or None, optional
             The reference point for the scaling operation.
             If an `~optical_diagram.OpticalElement` is provided, its `center` is used.
             If None, the element scales about its own `center`.
@@ -502,13 +608,17 @@ class OpticalElement(ABC):
         -------
         Self
             The instance itself (for chaining).
+
+        See Also
+        --------
+        set_size : Directly set the size without scaling about a point.
         """
         # 1. Update the internal size
         self._size *= scale_factor
 
         # 2. If scaling about a different point, update the center position
         if about_point is not None:
-            if isinstance(about_point, OpticalElement):
+            if isinstance(about_point, _OpticalElement):
                 pivot = about_point.center
             else:
                 pivot = np.asarray(about_point, float)
@@ -521,7 +631,7 @@ class OpticalElement(ABC):
         return self
 
     def next_to(
-        self, other: "OpticalElement", direction: ArrayLike = RIGHT, buff: float = 0.0
+        self, other: OpticalElement, direction: ArrayLike = _RIGHT, buff: float = 0.0
     ) -> Self:
         """Move this element next to another element.
 
@@ -539,6 +649,11 @@ class OpticalElement(ABC):
         -------
         Self
             The instance itself (for chaining).
+
+        See Also
+        --------
+        move_to : Move the element to a specific point
+        shift : Translate the element by a vector
         """
         target_point = other.get_edge(direction)
         my_anchor = self.get_edge(-np.array(direction))
@@ -575,7 +690,7 @@ class OpticalElement(ABC):
 
     # Chainable style setters
     def set_color(self, color) -> Self:
-        """Set the shorthand color. Chainable.
+        """Set the shorthand color (chainable).
 
         Parameters
         ----------
@@ -595,7 +710,7 @@ class OpticalElement(ABC):
         return self
 
     def set_facecolor(self, color) -> Self:
-        """Set the facecolor of the element. Chainable.
+        """Set the facecolor of the element (chainable).
 
         Parameters
         ----------
@@ -611,7 +726,7 @@ class OpticalElement(ABC):
         return self
 
     def set_edgecolor(self, color) -> Self:
-        """Set the edgecolor of the element. Chainable.
+        """Set the edgecolor of the element (chainable).
 
         Parameters
         ----------
@@ -649,17 +764,46 @@ class OpticalElement(ABC):
     def _get_mpl_artist(self):
         """Generate and return the matplotlib artist for the current state."""
 
-    def draw(self, ax):
-        """Add the element to the provided Axes."""
+    def draw(self, ax: plt.Axes):
+        """Add the element to the provided Axes.
+
+        Parameters
+        ----------
+        ax : plt.Axes
+            The axes to which the element will be added.
+        """
         artist = self._get_mpl_artist()
         ax.add_patch(artist)
         return artist
 
 
-class OpticalSystem(OpticalElement):
+class _OpticalSystem(_OpticalElement):
     """Abstract base class for optical elements that can have a focal length."""
 
-    def __init__(self, position=ORIGIN, size=1, angle=0.0, focal_length=None, **kwargs):
+    def __init__(
+        self,
+        position: Position | OpticalElement = _ORIGIN,
+        size: float = 1.0,
+        angle: float = 0.0,
+        focal_length: float | None = None,
+        **kwargs,
+    ) -> None:
+        """
+
+        Parameters
+        ----------
+        position : Position or OpticalElement
+            The (x, y) coordinates of the center. Can be a sequence of 2 numbers or an instance of :class:`.OpticalElement` whose `center` coordinates will be used.
+            Defaults to :attr:`~optical_diagram.ORIGIN` = ``(0, 0)``.
+        size : float
+            Characteristic size (diameter for lens, side for square). Defaults to ``1.0``
+        angle : float
+            Rotation angle in degrees. Defaults to ``0.0``
+        focal_length : float or None, optional
+            The focal length of the optical system. Defaults to None
+        **kwargs
+            Style arguments passed to `matplotlib.patches.Patch` (color, alpha, etc).
+        """
         self._focal_length = focal_length
         super().__init__(position, size, angle, **kwargs)
 
@@ -684,7 +828,8 @@ class OpticalSystem(OpticalElement):
     def focal_length(self) -> float | None:
         """The focal length of the optical system.
 
-        If None, the element has no focusing power.
+        If None, the element has no focusing power. Setting this property directly will
+        update the focal length, while leaving other properties unchanged.
         """
         return self._focal_length
 
@@ -692,8 +837,25 @@ class OpticalSystem(OpticalElement):
     def focal_length(self, value):
         self._focal_length = value
 
+    def set_focal_length(self, value: float | None) -> Self:
+        """Set the focal length of the optical system and return self for chaining.
 
-class Group(OpticalElement):
+        Parameters
+        ----------
+        value : float or None
+            The new focal length for the optical system. If None, the element has no
+            focusing power.
+
+        Returns
+        -------
+        Self
+            The instance itself (for chaining).
+        """
+        self.focal_length = value
+        return self
+
+
+class _Group(_OpticalElement):
     """A collection of OpticalElements treated as a single unit.
 
     Transformations applied to the group (`move`, `rotate`, `scale`, etc.) are delegated
@@ -725,10 +887,11 @@ class Group(OpticalElement):
             max_dist = max(max_dist, np.max(dists))
 
         super().__init__(position=group_center, size=2 * max_dist, angle=0.0, **kwargs)
+
         self.elements: list[OpticalElement] = list(elements)
         """The list of OpticalElement instances contained in the group, in the order they were added."""
 
-    def add(self, *elements: "OpticalElement"):
+    def add(self, *elements: OpticalElement):
         """Add one or more elements to the group and update its geometry.
 
         This method appends the given elements to ``self.elements`` and then
@@ -747,7 +910,7 @@ class Group(OpticalElement):
 
         # Recompute center and size
         centers = np.array([el.center for el in self.elements])
-        self.center = np.mean(centers, axis=0)
+        self.center: Position = np.mean(centers, axis=0)
 
         max_dist = 0.0
         for el in self.elements:
@@ -760,7 +923,13 @@ class Group(OpticalElement):
         self._size = 2 * max_dist
 
     def get_boundary_box(self) -> tuple[float, float, float, float]:
-        """Calculate the bounding box that contains all elements in the group."""
+        """Calculate the bounding box that contains all elements in the group.
+
+        Returns
+        -------
+        bbox : tuple of four floats
+            The bounding box as (min_x, min_y, max_x, max_y).
+        """
         if not self.elements:
             return self.center[0], self.center[1], self.center[0], self.center[1]
 
@@ -786,7 +955,7 @@ class Group(OpticalElement):
 
     # ----- Delegated transforms (update group props AND elements) -----
     def move_to(self, target) -> Self:
-        if isinstance(target, OpticalElement):
+        if isinstance(target, _OpticalElement):
             target = target.center
         else:
             target = np.asarray(target, float)
@@ -811,7 +980,7 @@ class Group(OpticalElement):
         # Resolve pivot
         if about_point is None:
             pivot = self.center
-        elif isinstance(about_point, OpticalElement):
+        elif isinstance(about_point, _OpticalElement):
             pivot = about_point.center
         else:
             pivot = np.asarray(about_point, float)
@@ -835,11 +1004,11 @@ class Group(OpticalElement):
             el.rotate(angle_degrees, about_point=pivot)
         return self
 
-    def flip(self, axis=UP, about_point=None) -> Self:
+    def flip(self, axis=_UP, about_point=None) -> Self:
         # Resolve pivot
         if about_point is None:
             pivot = self.center
-        elif isinstance(about_point, OpticalElement):
+        elif isinstance(about_point, _OpticalElement):
             pivot = about_point.center
         else:
             pivot = np.asarray(about_point, float)
@@ -866,7 +1035,7 @@ class Group(OpticalElement):
         # Resolve pivot
         if about_point is None:
             pivot = self.center
-        elif isinstance(about_point, OpticalElement):
+        elif isinstance(about_point, _OpticalElement):
             pivot = about_point.center
         else:
             pivot = np.asarray(about_point, float)
@@ -884,7 +1053,7 @@ class Group(OpticalElement):
             el.scale(scale_factor, about_point=pivot)
         return self
 
-    def next_to(self, other, direction=RIGHT, buff=0.0) -> Self:
+    def next_to(self, other, direction=_RIGHT, buff=0.0) -> Self:
         target_point = other.get_edge(direction)
         my_anchor = self.get_edge(-np.array(direction))
         shift_vec = target_point - my_anchor + np.array(direction) * buff
@@ -899,7 +1068,7 @@ class Group(OpticalElement):
 
 
 # helper functions
-def get_axis_direction(e1: OpticalElement, e2: OpticalElement) -> np.ndarray:
+def _get_axis_direction(e1: _OpticalElement, e2: _OpticalElement) -> Vector:
     """Returns the unit vector from element 1 to element 2
 
     Parameters
@@ -912,14 +1081,14 @@ def get_axis_direction(e1: OpticalElement, e2: OpticalElement) -> np.ndarray:
 
     Returns
     -------
-    np.ndarray
+    Vector
         unit vector pointing from ``e1`` to ``e2``
     """
     vec = e2.center - e1.center
     return vec / np.linalg.norm(vec)
 
 
-def get_normal_direction(e1: OpticalElement, e2: OpticalElement) -> np.ndarray:
+def _get_normal_direction(e1: _OpticalElement, e2: _OpticalElement) -> Vector:
     """Returns the unit vector perpendicular to the direction from ``e1`` to ``e2``.
 
     Parameters
@@ -931,13 +1100,13 @@ def get_normal_direction(e1: OpticalElement, e2: OpticalElement) -> np.ndarray:
 
     Returns
     -------
-    np.ndarray
+    Vector
         Unit vector obtained by rotating the axis direction by +90°
         (counter clockwise) in the 2D plane.
     """
     # axis direction (unit vector) from e1 to e2
 
-    u = get_axis_direction(e1, e2)
+    u = _get_axis_direction(e1, e2)
 
     # rotate by +90°: (x, y) → (‑y, x)
     n = np.array([-u[1], u[0]])
@@ -946,7 +1115,7 @@ def get_normal_direction(e1: OpticalElement, e2: OpticalElement) -> np.ndarray:
     return n / np.linalg.norm(n)
 
 
-def get_normal_vector(vec: ArrayLike) -> np.ndarray:
+def _get_normal_vector(vec: VectorLike) -> Vector:
     """Returns a unit vector perpendicular to ``vec``
 
     Parameters
@@ -956,9 +1125,10 @@ def get_normal_vector(vec: ArrayLike) -> np.ndarray:
 
     Returns
     -------
-    np.ndarray
+    Vector
         Unit vector obtained by rotating ``vec`` direction by +90° (counter clockwise)
         in the 2D plane.
     """
+    vec = np.asarray(vec, dtype=float)
     n = np.array([-vec[1], vec[0]])
     return n / np.linalg.norm(n)

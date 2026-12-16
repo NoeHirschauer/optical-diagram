@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 
 from optical_diagram._base import (
-    OpticalElement,
+    _OpticalElement,
     RIGHT,
     UP,
     ORIGIN,
@@ -13,7 +13,7 @@ from optical_diagram._base import (
 
 
 # Minimal concrete subclass so we can instantiate OpticalElement
-class DummyElement(OpticalElement):
+class DummyElement(_OpticalElement):
     def __init__(self, position=ORIGIN, size=1.0, angle=0.0, **kwargs):
         super().__init__(position=position, size=size, angle=angle, **kwargs)
 

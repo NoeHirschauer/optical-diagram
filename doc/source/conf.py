@@ -40,6 +40,7 @@ release = version = __version__
 
 extensions = [
     "autoapi.extension",
+    "sphinx.ext.autodoc",
     "sphinx.ext.napoleon",
     "sphinx.ext.intersphinx",
     "sphinx.ext.viewcode",
@@ -100,16 +101,20 @@ napoleon_use_rtype = True
 napoleon_type_aliases = {
     "np.ndarray": "`~numpy.ndarray`",
     "ndarray": "`~numpy.ndarray`",
-    "ArrayLike": "`~numpy.typing.ArrayLike`",
-    "plt.Axes": "`~matplotlib.axes.Axes`",
+    "ArrayLike": ":class:`~numpy.typing.ArrayLike`",
+    "plt.Axes": ":class:`matplotlib.axes.Axes`",
     "Literal": "`~typing.Literal`",
     "Self": "`~typing.Self`",
     "Iterable": "`~collections.abc.Iterable`",
-    "OpticalElement": "`~optical_diagram.OpticalElement`",
-    "OpticalSystem": "`~optical_diagram.OpticalSystem`",
-    "Group": "`~optical_diagram.Group`",
-    "Fiber": "`~optical_diagram.Fiber`",
-    "Point": "`~optical_diagram.Point`",
+    "OpticalElement": ":class:`.OpticalElement`",
+    "OpticalSystem": ":class:`.OpticalSystem`",
+    "Group": ":class:`.Group`",
+    "Fiber": ":class:`.Fiber`",
+    "Point": ":class:`.Point`",
+    "Position": ":type:`.Position`",
+    "PositionLike": ":type:`.PositionLike`",
+    "Vector": ":type:`.Vector`",
+    "VectorLike": ":type:`.VectorLike`",
 }
 napoleon_custom_sections = [("See also", "See Also")]
 

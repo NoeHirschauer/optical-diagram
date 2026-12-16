@@ -1,22 +1,26 @@
+from collections.abc import Iterable
+
 import numpy as np
 from matplotlib.patches import Circle as MplCircle
 from matplotlib.patches import FancyArrowPatch
 from matplotlib.patches import Polygon as MplPolygon
 
-from ._base import ORIGIN, OpticalElement
+from ._base import _ORIGIN as ORIGIN
+from ._base import _OpticalElement as OpticalElement
+from .typing import PositionLike, VectorLike
 
 __all__ = [  # noqa: RUF022
-    "Plane",
-    "Point",
-    "Circle",
-    "OpticalAxis",
-    "Label",
-    "Rectangle",
-    "SurroundingRectangle",
+    "_Plane",
+    "_Point",
+    "_Circle",
+    "_OpticalAxis",
+    "_Label",
+    "_Rectangle",
+    "_SurroundingRectangle",
 ]
 
 
-class Plane(OpticalElement):
+class _Plane(OpticalElement):
     """A plane represented by a dashed line.
 
     Used for visualization; rays pass through without interaction.
@@ -42,7 +46,7 @@ class Plane(OpticalElement):
         return FancyArrowPatch(pts[0], pts[1], **style)
 
 
-class Point(OpticalElement):
+class _Point(OpticalElement):
     """A reference point represented by a small filled dot.
 
     Rays pass through its plane without interaction.
@@ -64,17 +68,14 @@ class Point(OpticalElement):
     def color(self):
         """Shorthand color proxy.
 
-        Defaults to `color`
+        Defaults to `color`. Setting this will remove any existing edgecolor/facecolor to
+        avoid conflicts, and set the overall color for the dot. If value is None, it
+        clears all color settings.
         """
         return self._style.get("color")
 
     @color.setter
     def color(self, value):
-        """Set shorthand color for the point.
-
-        Removes any existing facecolor/edgecolor to avoid conflicts, and sets the
-        overall color for the dot. If value is None, it clears all color settings.
-        """
         if value is None:
             self._style.pop("color", None)
             self._style.pop("edgecolor", None)
@@ -99,7 +100,7 @@ class Point(OpticalElement):
         return MplCircle(self.center, radius=self._size / 2, **style)
 
 
-class Circle(OpticalElement):
+class _Circle(OpticalElement):
     """A circle with independent edgecolor and facecolor.
 
     This is a minimal wrapper around `plt.Circle`. Unlike `Point`, this allows for an
@@ -110,7 +111,7 @@ class Circle(OpticalElement):
         edgecolor='k', facecolor='none', linewidth=1.5, zorder=10
     """
 
-    def __init__(self, position=ORIGIN, radius=0.5, **kwargs):
+    def __init__(self, position=ORIGIN, radius: float = 0.5, **kwargs):
         self.radius = float(radius)
         super().__init__(position, size=2 * radius, angle=0.0, **kwargs)
         # Default style for a circle
@@ -128,15 +129,29 @@ class Circle(OpticalElement):
         return MplCircle(self.center, radius=self._size / 2, **self._style)
 
 
-class OpticalAxis(OpticalElement):
-    """
-    An optical axis connecting two points.
+class _OpticalAxis(OpticalElement):
+    """An optical axis connecting two points.
 
     Note: OpticalAxis behaves slightly differently as it is defined by
     two points rather than center+size.
     """
 
-    def __init__(self, start_point, end_point, **kwargs):
+    def __init__(
+        self,
+        start_point: PositionLike | OpticalElement,
+        end_point: PositionLike | OpticalElement,
+        **kwargs,
+    ) -> None:
+        """
+        Parameters
+        ----------
+        start_point : PositionLike or OpticalElement
+            The starting point of the optical axis. Can be a 2D position or an optical
+            element, in which case the center of the element is used.
+        end_point : PositionLike or OpticalElement
+            The ending point of the optical axis. Can be a 2D position or an optical
+            element, in which case the center of the element is used.
+        """
         if isinstance(start_point, OpticalElement):
             self._start = start_point.center
         else:
@@ -170,12 +185,29 @@ class OpticalAxis(OpticalElement):
         return FancyArrowPatch(pts[0], pts[1], **style)
 
 
-class Label(OpticalElement):
-    """
-    A text label positioned relative to an anchor point or element.
-    """
+class _Label(OpticalElement):
+    """A text label positioned relative to an anchor point or element."""
 
-    def __init__(self, anchor, direction=None, text="label", buffer=0.1, **kwargs):
+    def __init__(
+        self,
+        anchor: PositionLike | OpticalElement,
+        direction: VectorLike | None = None,
+        text: str = "label",
+        buffer: float = 0.1,
+        **kwargs,
+    ) -> None:
+        """
+        Parameters
+        ----------
+        anchor : PositionLike or OpticalElement
+            The anchor point or element to which the label is positioned.
+        direction : VectorLike or None
+            The direction in which the label is positioned relative to the anchor.
+        text : str
+            The text of the label.
+        buffer : float
+            The distance between the anchor and the label.
+        """
         self.anchor = anchor
         self.direction = (
             np.asarray(direction) if direction is not None else np.array((0, 0))
@@ -224,14 +256,38 @@ class Label(OpticalElement):
         )
 
 
-class Rectangle(OpticalElement):
-    """
-    A rectangle represented by a polygon, defined by width and height.
-    """
+class _Rectangle(OpticalElement):
+    """A rectangle represented by a polygon, defined by width and height."""
 
-    def __init__(self, position=ORIGIN, width=1.0, height=1.0, angle=0.0, **kwargs):
-        self.width = float(width)
-        self.height = float(height)
+    def __init__(
+        self,
+        position: PositionLike | OpticalElement = ORIGIN,
+        width: float = 1.0,
+        height: float = 1.0,
+        angle: float = 0.0,
+        **kwargs,
+    ):
+        """
+        Parameters
+        ----------
+        position : PositionLike or OpticalElement
+            The position of the rectangle. If an OpticalElement is provided, its center
+            is used.
+        width : float
+            The width of the rectangle.
+        height : float
+            The height of the rectangle.
+        angle : float
+            The angle of the rectangle.
+        **kwargs
+            Additional keyword arguments to pass to the base class.
+        """
+        self.width: float = float(width)
+        """The width of the rectangle."""
+
+        self.height: float = float(height)
+        """The height of the rectangle."""
+
         super().__init__(position, size=max(width, height), angle=angle, **kwargs)
         defaults = {"edgecolor": "k", "facecolor": "none", "linewidth": 1.5, "zorder": 10}
         for k, v in defaults.items():
@@ -265,12 +321,21 @@ class Rectangle(OpticalElement):
             self._style.pop("color", None)
 
 
-class SurroundingRectangle(Rectangle):
-    """
-    A rectangle that surrounds a set of optical elements, with optional buffer.
-    """
+class _SurroundingRectangle(_Rectangle):
+    """A rectangle that surrounds a set of optical elements, with optional buffer."""
 
-    def __init__(self, elements, buff=0.2, **kwargs):
+    def __init__(self, elements: Iterable[OpticalElement], buff: float = 0.2, **kwargs):
+        """
+        Parameters
+        ----------
+        elements : Iterable[OpticalElement]
+            The optical elements to be surrounded by the rectangle.
+        buff : float
+            The buffer distance to add around the elements (default: 0.2).
+            If the buffer is 0, the rectangle will tightly fit around the elements.
+        **kwargs
+            Additional keyword arguments to pass to the base class.
+        """
         if not isinstance(elements, (list, tuple, np.ndarray)):
             elements = [elements]
         all_min_x, all_min_y, all_max_x, all_max_y = [], [], [], []

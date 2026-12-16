@@ -4,7 +4,7 @@ authors = [
     { name = "Noé Hirschauer", email = "noe.hirschauer@universite-paris-saclay.fr" },
 ]
 description = "Draw optical diagrams using matplotlib."
-version = "0.5.1"
+version = "0.6.0"
 readme = "README.md"
 license = { file = "LICENSE" }
 urls = { "Repository" = "https://github.com/NoeHirschauer/optical-diagram" }

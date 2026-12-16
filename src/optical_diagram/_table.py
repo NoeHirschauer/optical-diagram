@@ -4,29 +4,13 @@ from typing import Literal, Self
 import matplotlib.pyplot as plt
 import numpy as np
 
-from ._base import OpticalElement
+from ._base import _OpticalElement as OpticalElement
+
+__all__ = ["_OpticalTable"]
 
 
-class OpticalTable:
-    """The main container for the optical setup.
-
-    Parameters
-    ----------
-    size : tuple
-        (width, height) of the plotting area.
-    units: {'inches', 'cm'}
-        Units to use for the grid
-    title : str, optional
-        Title of the plot.
-    mode : {'axial', 'top_down'}, optional
-        Defines the labeling convention.
-        'axial': x-axis is Z (propagation), y-axis is Y.
-        'top_down': x-axis is X, y-axis is Y. (default)
-    scale_factor : float
-        Scaling for the figure size (defaults to 1 unit = 1 inch, roughly).
-    dpi : int
-        DPI of the output figure. Defaults to 100.
-    """
+class _OpticalTable:
+    """The main container for the optical setup."""
 
     def __init__(
         self,
@@ -37,6 +21,24 @@ class OpticalTable:
         scale_factor: float = 1,
         dpi: int = 100,
     ):
+        """
+        Parameters
+        ----------
+        size : tuple
+            (width, height) of the plotting area.
+        units: 'inches' or 'cm'
+            Units to use for the grid
+        title : str, optional
+            Title of the plot.
+        mode : 'axial' or 'top_down', optional
+            Defines the labeling convention.
+            'axial': x-axis is Z (propagation), y-axis is Y.
+            'top_down': x-axis is X, y-axis is Y. (default)
+        scale_factor : float
+            Scaling for the figure size (defaults to 1 unit = 1 inch, roughly).
+        dpi : int
+            DPI of the output figure. Defaults to 100.
+        """
         self.w, self.h = size
         self.mode = mode
         self.elements = []

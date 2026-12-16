@@ -5,12 +5,12 @@ from matplotlib.collections import PolyCollection
 from matplotlib.pyplot import Axes
 from matplotlib.pyplot import Polygon as MplPolygon
 
-from ._base import OpticalElement
+from ._base import _OpticalElement as OpticalElement
 
-__all__ = ["SimpleBeam", "DivergingBeam", "RayTracedBeam"]  # noqa: RUF022
+__all__ = ["_SimpleBeam", "_DivergingBeam", "_RayTracedBeam"]  # noqa: RUF022
 
 
-class SimpleBeam(OpticalElement):
+class _SimpleBeam(OpticalElement):
     """A simple line beam that passes through the centers of provided elements.
 
     There is no physics logic applied to this beam, it is simply a visual representation
@@ -55,7 +55,7 @@ class SimpleBeam(OpticalElement):
             self._style.pop("color", None)
 
 
-class DivergingBeam(OpticalElement):
+class _DivergingBeam(OpticalElement):
     """A beam with variable width defined by offsets at each optical element.
 
     This is a simple visual representation of a beam path, with no physics logic applied.
@@ -108,7 +108,7 @@ class DivergingBeam(OpticalElement):
         return MplPolygon(verts, closed=True, **self._style)
 
 
-class RayTracedBeam(OpticalElement):
+class _RayTracedBeam(OpticalElement):
     """A beam represented by a filled polygon traced through multiple elements.
 
     Notes
@@ -256,10 +256,8 @@ class RayTracedBeam(OpticalElement):
         ax.add_collection(artist)
         return artist
 
-    def _get_intersection_with(self, element: OpticalElement) -> np.ndarray:
-        """
-        Return the center point between the two marginal-ray intersections of this beam
-        with the provided OpticalElement.
+    def get_intersection_with(self, element: OpticalElement) -> np.ndarray:
+        """Return the intersections of this beam with the provided OpticalElement's plane.
 
         - element must be one of self.elements (ValueError otherwise).
         - If the element is the first element (beam source), returns its center.
