@@ -3,12 +3,12 @@ import pytest
 
 from optical_diagram._base import (
     _OpticalElement,
-    RIGHT,
-    UP,
-    ORIGIN,
-    get_axis_direction,
-    get_normal_direction,
-    get_normal_vector,
+    _RIGHT as RIGHT,
+    _UP as UP,
+    _ORIGIN as ORIGIN,
+    _get_axis_direction as get_axis_direction,
+    _get_normal_direction as get_normal_direction,
+    _get_normal_vector as get_normal_vector,
 )
 
 
@@ -19,7 +19,7 @@ class DummyElement(_OpticalElement):
 
     def _get_mpl_artist(self):
         # simple patch that uses style values; tests don't render, just ensure method exists
-        import matplotlib.patches as patches
+        from matplotlib import patches
 
         return patches.Circle(self.center, radius=self._size / 2.0, **self._style)
 

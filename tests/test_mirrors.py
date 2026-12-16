@@ -108,7 +108,7 @@ def test_curved_mirrors_match_lenses_up_to_sign(origin, direction):
 
 
 def test_mirror_artist_and_draw_returns_artist():
-    fig, ax = plt.subplots()
+    _fig, ax = plt.subplots()
     for mirror in (
         PlaneMirror(position=(0.0, 0.0), size=2.0),
         ConcaveMirror(position=(1.0, 0.0), size=2.0, focal_length=1.0),

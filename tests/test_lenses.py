@@ -139,7 +139,7 @@ def test_lens_angled_interaction_and_normalized_output():
 
 
 def test_lens_artist_and_draw_returns_artist():
-    fig, ax = plt.subplots()
+    _fig, ax = plt.subplots()
     for lens in (
         ConvergingLens(position=(0.0, 0.0), size=2.0, focal_length=1.0),
         DivergingLens(position=(1.0, 0.0), size=2.0, focal_length=-1.0),
