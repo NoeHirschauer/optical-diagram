@@ -21,16 +21,14 @@ doc = [
     "sphinx_gallery>=0.20",
     "sphinx-autoapi>=3.9.0",
 ]
-tests = [
+dev = [
+    "ty>=1.5.0",
     "pytest>=7.0",
 ]
 
 [dependency-groups]
-dev = [
-    { include-group = "tests" },
-]
+dev = ["optical_diagram[dev]"]
 doc = ["optical_diagram[doc]"]
-tests = ["optical_diagram[tests]"]
 
 [project.scripts]
 doc = "_doc:main"
@@ -39,8 +37,28 @@ doc = "_doc:main"
 requires      = ["uv_build>=0.11.10,<0.14.0"]
 build-backend = "uv_build"
 
-
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths  = ["tests"]
 addopts    = ["--import-mode=importlib"]
+
+[tool.ruff]
+line-length    = 90
+target-version = "py313"
+
+[tool.ruff.lint]
+extend-select = ["I", "N"]
+ignore        = ["E501", "N806"]
+
+[tool.ruff.lint.per-file-ignores]
+"__init__.py"      = ["E402", "F401", "I"]
+"**/{tests,doc}/*" = ["E402", "N", "I"]
+
+[tool.ruff.lint.isort]
+combine-as-imports = true
+force-wrap-aliases = true
+known-first-party  = ["optical_diagram"]
+
+[tool.ty.src]
+include = ["src"]
+exclude = ["doc"]
