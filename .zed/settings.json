@@ -9,26 +9,4 @@
       "language_servers": ["ty", "!basedpyright", "..."],
     },
   },
-  "lsp": {
-    "ty": {
-      "settings": {
-        "diagnosticMode": "workspace",
-        "completions": {
-          "completeFunctionParentheses": true,
-        },
-      },
-    },
-    "basedpyright": {
-      "settings": {
-        "basedpyright": {
-          "analysis": {
-            "diagnosticMode": "workspace",
-            "inlayHints": {
-              "callArgumentNames": false,
-            },
-          },
-        },
-      },
-    },
-  },
 }
