@@ -8,7 +8,7 @@ from matplotlib.pyplot import (
 )
 
 from ._base import _OpticalElement as OpticalElement
-from .typing import Position
+from .typings import Position
 
 __all__: list[str] = ["_SimpleBeam", "_DivergingBeam", "_RayTracedBeam"]  # noqa: RUF022
 
@@ -360,3 +360,7 @@ class _RayTracedBeam(OpticalElement):
             t_dir = next_el._interact(t_hit, t_dir, future_pos)
             b_dir = next_el._interact(b_hit, b_dir, future_pos)
             t_pos, b_pos = t_hit, b_hit
+
+
+if __name__ == "__main__":
+    print("ok")

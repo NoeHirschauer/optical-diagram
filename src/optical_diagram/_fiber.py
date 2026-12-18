@@ -12,7 +12,7 @@ from ._base import (
     _Group as Group,
     _OpticalElement as OpticalElement,
 )
-from .typing import Position, PositionLike, Vector, VectorLike
+from .typings import Position, PositionLike, Vector, VectorLike
 
 __all__: list[str] = ["_Fiber", "_FiberSplitter", "_FiberCoupler"]  # noqa: RUF022
 

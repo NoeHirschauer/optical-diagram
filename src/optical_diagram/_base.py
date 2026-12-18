@@ -7,7 +7,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from numpy.typing import ArrayLike
 
-from .typing import Position, PositionLike, Vector, VectorLike
+from .typings import Position, PositionLike, Vector, VectorLike
 
 __all__: list[str] = [  # noqa: RUF022
     "_RIGHT",

@@ -150,6 +150,7 @@ from ._beams import (
 )
 from ._annotations import (
     _Plane as Plane,
+    _ApertureStop as ApertureStop,
     _Circle as Circle,
     _Point as Point,
     _OpticalAxis as OpticalAxis,
@@ -164,7 +165,7 @@ from ._fiber import (
 )
 from ._table import _OpticalTable as OpticalTable
 
-__all__ = [  # noqa: RUF022
+__all__: list[str] = [  # noqa: RUF022
     # Directions
     "RIGHT",
     "LEFT",
@@ -199,6 +200,7 @@ __all__ = [  # noqa: RUF022
     "FiberSplitter",
     "FiberCoupler",
     # Beams
+    "ApertureStop",
     "SimpleBeam",
     "DivergingBeam",
     "RayTracedBeam",

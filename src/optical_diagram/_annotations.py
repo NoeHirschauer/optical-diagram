@@ -11,10 +11,11 @@ from ._base import (
     _ORIGIN as ORIGIN,
     _OpticalElement as OpticalElement,
 )
-from .typing import PositionLike, VectorLike
+from .typings import PositionLike, VectorLike
 
 __all__: list[str] = [  # noqa: RUF022
     "_Plane",
+    "_ApertureStop",
     "_Point",
     "_Circle",
     "_OpticalAxis",
@@ -48,6 +49,12 @@ class _Plane(OpticalElement):
         style = self._style.copy()
         style.setdefault("arrowstyle", "-")
         return FancyArrowPatch(pts[0], pts[1], **style)
+
+
+class _ApertureStop(OpticalElement):
+    """An aperture stop that only allows light through its clear diameter."""
+
+    raise NotImplementedError
 
 
 class _Point(OpticalElement):
