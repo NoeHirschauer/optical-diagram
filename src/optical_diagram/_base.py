@@ -1,7 +1,7 @@
 from abc import ABC, abstractmethod
 from collections.abc import Iterable
 from copy import deepcopy
-from typing import Self
+from typing import Any, Self
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -9,7 +9,7 @@ from numpy.typing import ArrayLike
 
 from .typing import Position, PositionLike, Vector, VectorLike
 
-__all__ = [  # noqa: RUF022
+__all__: list[str] = [  # noqa: RUF022
     "_RIGHT",
     "_LEFT",
     "_UP",
@@ -28,15 +28,15 @@ __all__ = [  # noqa: RUF022
 ]
 
 # Constants
-_RIGHT: Vector = np.array((1.0, 0.0))
+_RIGHT: Vector = np.array((1.0, 0.0), dtype=np.float64)
 """Unit vector pointing to the right ``(1, 0)``."""
-_LEFT: Vector = np.array((-1.0, 0.0))
+_LEFT: Vector = np.array((-1.0, 0.0), dtype=np.float64)
 """Unit vector pointing to the left ``(-1, 0)``."""
-_UP: Vector = np.array((0.0, 1.0))
+_UP: Vector = np.array((0.0, 1.0), dtype=np.float64)
 """Unit vector pointing up ``(0, 1)``."""
-_DOWN: Vector = np.array((0.0, -1.0))
+_DOWN: Vector = np.array((0.0, -1.0), dtype=np.float64)
 """Unit vector pointing down ``(0, -1)``."""
-_ORIGIN: Position = np.array((0.0, 0.0))
+_ORIGIN: Position = np.array((0.0, 0.0), dtype=np.float64)
 """The origin ``(0, 0)``."""
 
 _UR: Vector = _UP + _RIGHT
@@ -96,7 +96,7 @@ class _OpticalElement(ABC):
         self._angle = float(angle)
 
         # Default styles
-        self._style = {
+        self._style: dict[str, Any] = {
             # "edgecolor": "k",
             # "facecolor": "none",
             "linewidth": 1.5,
@@ -383,8 +383,8 @@ class _OpticalElement(ABC):
         # Ray equation: P = Origin + t * Direction
         # Solve for t: t = (Center - Origin) . Normal / (Direction . Normal)
 
-        ray_origin = np.asarray(ray_origin, dtype=float)
-        ray_direction = np.asarray(ray_direction, dtype=float)
+        ray_origin: Position = np.asarray(ray_origin, dtype=float)
+        ray_direction: Vector = np.asarray(ray_direction, dtype=float)
 
         normal = self.get_normal_vector()
         denom = np.dot(ray_direction, normal)
@@ -392,13 +392,13 @@ class _OpticalElement(ABC):
         if np.isclose(denom, 0):
             return None  # Parallel
 
-        t = np.dot(self.center - ray_origin, normal) / denom
+        t: float = np.dot(self.center - ray_origin, normal) / denom
 
         # Check if t is positive (element is in front)
         if t < 1e-9:
             return None
 
-        intersection = ray_origin + t * ray_direction
+        intersection: Position = ray_origin + t * ray_direction
 
         # Check if intersection is within the element's size (aperture check)
         dist_from_center = np.linalg.norm(intersection - self.center)

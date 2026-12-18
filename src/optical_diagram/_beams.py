@@ -2,12 +2,15 @@ from collections.abc import Iterable
 
 import numpy as np
 from matplotlib.collections import PolyCollection
-from matplotlib.pyplot import Axes
-from matplotlib.pyplot import Polygon as MplPolygon
+from matplotlib.pyplot import (
+    Axes,
+    Polygon as MplPolygon,
+)
 
 from ._base import _OpticalElement as OpticalElement
+from .typing import Position
 
-__all__ = ["_SimpleBeam", "_DivergingBeam", "_RayTracedBeam"]  # noqa: RUF022
+__all__: list[str] = ["_SimpleBeam", "_DivergingBeam", "_RayTracedBeam"]  # noqa: RUF022
 
 
 class _SimpleBeam(OpticalElement):
@@ -31,7 +34,7 @@ class _SimpleBeam(OpticalElement):
         kwargs.setdefault("edgecolor", "C0")
         kwargs.setdefault("linewidth", 1.0)
         kwargs.setdefault("facecolor", "none")
-        super().__init__(elements[0].center, 0, **kwargs)
+        super().__init__(next(iter(elements)).center, 0, **kwargs)
 
     def _get_path_points(self):
         return np.array([el.center for el in self.elements])
@@ -84,7 +87,7 @@ class _DivergingBeam(OpticalElement):
         self.offsets = np.asarray(offsets)
         kwargs.setdefault("color", "C0")
         kwargs.setdefault("alpha", 0.2)
-        super().__init__(elements[0].center, 0, **kwargs)
+        super().__init__(next(iter(elements)).center, 0, **kwargs)
 
     # DivergingBeam is a filled polygon — treat `color` as facecolor
     @property
@@ -141,16 +144,21 @@ class _RayTracedBeam(OpticalElement):
         divergence : float, optional
             The divergence (half-angle) of the beam in degrees. Defaults to 0.0.
         """
-        self.elements = elements
-        self.initial_width = initial_width
-        self.divergence = np.deg2rad(2 * divergence)
+        self.elements: list[OpticalElement] = np.asarray(elements).ravel().tolist()
+        """List of OpticalElements this beam is passing through"""
+
+        self.initial_width: float = initial_width
+        """Initial width of the beam"""
+
+        self.divergence: float = np.deg2rad(2 * divergence)
+        """Divergence (half-angle) of the beam in degrees"""
 
         # Ensure the beam has a default color and alpha
         kwargs.setdefault("color", "C0")
         kwargs.setdefault("alpha", 0.2)
         kwargs.setdefault("linewidth", 0)
         kwargs.setdefault("zorder", 5)
-        super().__init__(elements[0].center, 0, **kwargs)
+        super().__init__(next(iter(elements)).center, 0, **kwargs)
 
     # RayTracedBeam is a filled polygon — treat `color` as facecolor
     @property
@@ -256,7 +264,7 @@ class _RayTracedBeam(OpticalElement):
         ax.add_collection(artist)
         return artist
 
-    def get_intersection_with(self, element: OpticalElement) -> np.ndarray:
+    def get_intersection_with(self, element: OpticalElement) -> Position | None:
         """Return the intersections of this beam with the provided OpticalElement's plane.
 
         - element must be one of self.elements (ValueError otherwise).
@@ -298,8 +306,8 @@ class _RayTracedBeam(OpticalElement):
         axis = axis / np.linalg.norm(axis)
         perp = np.array([-axis[1], axis[0]])
 
-        t_pos = self.elements[0].center + perp * (self.initial_width / 2)
-        b_pos = self.elements[0].center - perp * (self.initial_width / 2)
+        t_pos: Position = self.elements[0].center + perp * (self.initial_width / 2)
+        b_pos: Position = self.elements[0].center - perp * (self.initial_width / 2)
 
         div = self.divergence / 2
         rot_t = np.array([[np.cos(div), -np.sin(div)], [np.sin(div), np.cos(div)]])
@@ -322,7 +330,7 @@ class _RayTracedBeam(OpticalElement):
                 for ray_p, ray_d, assign_to in ((t_pos, t_dir, "t"), (b_pos, b_dir, "b")):
                     denom = np.dot(ray_d, normal)
                     if abs(denom) > 1e-9:
-                        hit = (
+                        hit: Position = (
                             ray_p
                             + (np.dot(next_el.center - ray_p, normal) / denom) * ray_d
                         )
@@ -339,14 +347,16 @@ class _RayTracedBeam(OpticalElement):
                     raise RuntimeError(
                         "Beam does not intersect the requested element (rays missed)."
                     )
-                t_hit = np.asarray(t_hit, dtype=float)
-                b_hit = np.asarray(b_hit, dtype=float)
+                t_hit: Position = np.asarray(t_hit, dtype=float)
+                b_hit: Position = np.asarray(b_hit, dtype=float)
                 return (t_hit + b_hit) / 2.0
 
             # Prepare for next gap: update directions and start points
             future_pos = (
                 self.elements[i + 2].center if i + 2 < len(self.elements) else None
             )
+            assert t_hit is not None
+            assert b_hit is not None
             t_dir = next_el._interact(t_hit, t_dir, future_pos)
             b_dir = next_el._interact(b_hit, b_dir, future_pos)
             t_pos, b_pos = t_hit, b_hit

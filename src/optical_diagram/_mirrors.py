@@ -1,11 +1,15 @@
 import numpy as np
-from matplotlib.patches import FancyArrowPatch
-from matplotlib.patches import Polygon as MplPolygon
+from matplotlib.patches import (
+    FancyArrowPatch,
+    Polygon as MplPolygon,
+)
 
-from ._base import _ORIGIN as ORIGIN
-from ._base import _OpticalSystem as OpticalSystem
+from ._base import (
+    _ORIGIN as ORIGIN,
+    _OpticalSystem as OpticalSystem,
+)
 
-__all__ = [  # noqa: RUF022
+__all__: list[str] = [  # noqa: RUF022
     "_PlaneMirror",
     "_ConcaveMirror",
     "_ConvexMirror",
@@ -82,7 +86,7 @@ class _ConcaveMirror(_Mirror):
         if focal_length is not None and focal_length <= 0:
             raise ValueError("ConcaveMirror must have positive focal_length")
 
-        super().__init__(position or (0, 0), size, angle, focal_length, **kwargs)
+        super().__init__(position, size, angle, focal_length, **kwargs)
 
     def _get_mpl_artist(self):
         pts = self._get_critical_points()
@@ -99,7 +103,7 @@ class _ConvexMirror(_Mirror):
         if focal_length is not None and focal_length >= 0:
             raise ValueError("ConvexMirror must have negative focal_length")
 
-        super().__init__(position or (0, 0), size, angle, focal_length, **kwargs)
+        super().__init__(position, size, angle, focal_length, **kwargs)
 
     def _get_mpl_artist(self):
         pts = self._get_critical_points()

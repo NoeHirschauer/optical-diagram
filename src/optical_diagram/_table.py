@@ -1,12 +1,12 @@
 from collections.abc import Iterable
-from typing import Literal, Self
+from typing import Any, Literal, Self
 
 import matplotlib.pyplot as plt
 import numpy as np
 
 from ._base import _OpticalElement as OpticalElement
 
-__all__ = ["_OpticalTable"]
+__all__: list[str] = ["_OpticalTable"]
 
 
 class _OpticalTable:
@@ -41,7 +41,8 @@ class _OpticalTable:
         """
         self.w, self.h = size
         self.mode = mode
-        self.elements = []
+        self.elements: list[OpticalElement] = []
+        """Elements added to the optical table."""
 
         # Init figure
         units_scaling = 1 / 2.54 if units == "cm" else 1
@@ -141,7 +142,7 @@ class _OpticalTable:
             The instance itself (for chaining).
         """
         default_kwargs = {"color": "gray", "marker": ".", "linewidths": 0, "zorder": -10}
-        kwargs = {**default_kwargs, **kwargs}
+        kwargs: dict[str, Any] = {**default_kwargs, **kwargs}
 
         if visible:
             self.ax.scatter(
@@ -186,15 +187,15 @@ class _OpticalTable:
         Self
             The instance itself (for chaining).
         """
-        self.ax.set_xlabel(None)
-        self.ax.set_ylabel(None)
+        self.ax.set_xlabel("")
+        self.ax.set_ylabel("")
         return self
 
     def render(self):
         """Draws all elements to the axes. Called automatically by show()."""
-        # Clear existing patches to avoid duplicates if called multiple times
+        # Clear existing content to avoid duplicates if called multiple times
         try:
-            self.ax.patches.clear()
+            self.ax.clear()
         except AttributeError:
             pass
 

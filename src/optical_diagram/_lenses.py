@@ -1,10 +1,12 @@
 import numpy as np
 from matplotlib.patches import FancyArrowPatch
 
-from ._base import _ORIGIN as ORIGIN
-from ._base import _OpticalSystem as OpticalSystem
+from ._base import (
+    _ORIGIN as ORIGIN,
+    _OpticalSystem as OpticalSystem,
+)
 
-__all__ = ["_ConvergingLens", "_DivergingLens"]
+__all__: list[str] = ["_ConvergingLens", "_DivergingLens"]
 
 
 class _Lens(OpticalSystem):

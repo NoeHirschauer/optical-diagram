@@ -1,15 +1,19 @@
 from collections.abc import Iterable
 
 import numpy as np
-from matplotlib.patches import Circle as MplCircle
-from matplotlib.patches import FancyArrowPatch
-from matplotlib.patches import Polygon as MplPolygon
+from matplotlib.patches import (
+    Circle as MplCircle,
+    FancyArrowPatch,
+    Polygon as MplPolygon,
+)
 
-from ._base import _ORIGIN as ORIGIN
-from ._base import _OpticalElement as OpticalElement
+from ._base import (
+    _ORIGIN as ORIGIN,
+    _OpticalElement as OpticalElement,
+)
 from .typing import PositionLike, VectorLike
 
-__all__ = [  # noqa: RUF022
+__all__: list[str] = [  # noqa: RUF022
     "_Plane",
     "_Point",
     "_Circle",
@@ -97,7 +101,7 @@ class _Point(OpticalElement):
         if style.get("facecolor") == "none":
             style["facecolor"] = style.get("edgecolor", "k")
 
-        return MplCircle(self.center, radius=self._size / 2, **style)
+        return MplCircle((self.x, self.y), radius=self._size / 2, **style)
 
 
 class _Circle(OpticalElement):
@@ -125,8 +129,7 @@ class _Circle(OpticalElement):
         return np.array([self.radius * np.cos(theta), self.radius * np.sin(theta)]).T
 
     def _get_mpl_artist(self):
-
-        return MplCircle(self.center, radius=self._size / 2, **self._style)
+        return MplCircle((self.x, self.y), radius=self._size / 2, **self._style)
 
 
 class _OpticalAxis(OpticalElement):
@@ -224,7 +227,7 @@ class _Label(OpticalElement):
         )
         base_pos = (
             anchor.get_edge(self.direction)
-            if hasattr(anchor, "get_edge")
+            if isinstance(anchor, OpticalElement)
             else np.asarray(anchor)
         )
         final_pos = base_pos + (self.direction * self.buffer)
@@ -324,11 +327,16 @@ class _Rectangle(OpticalElement):
 class _SurroundingRectangle(_Rectangle):
     """A rectangle that surrounds a set of optical elements, with optional buffer."""
 
-    def __init__(self, elements: Iterable[OpticalElement], buff: float = 0.2, **kwargs):
+    def __init__(
+        self,
+        elements: Iterable[OpticalElement] | OpticalElement,
+        buff: float = 0.2,
+        **kwargs,
+    ):
         """
         Parameters
         ----------
-        elements : Iterable[OpticalElement]
+        elements : Iterable[OpticalElement] or OpticalElement
             The optical elements to be surrounded by the rectangle.
         buff : float
             The buffer distance to add around the elements (default: 0.2).
@@ -336,8 +344,7 @@ class _SurroundingRectangle(_Rectangle):
         **kwargs
             Additional keyword arguments to pass to the base class.
         """
-        if not isinstance(elements, (list, tuple, np.ndarray)):
-            elements = [elements]
+        elements = np.asarray(elements)
         all_min_x, all_min_y, all_max_x, all_max_y = [], [], [], []
         for el in elements:
             x_min, y_min, x_max, y_max = el.get_boundary_box()

@@ -5,14 +5,16 @@ from matplotlib.patches import PathPatch
 from matplotlib.path import Path
 
 from ._annotations import _Point as Point
-from ._base import _RIGHT as RIGHT
-from ._base import _UP as UP
-from ._base import _get_normal_vector as get_normal_vector
-from ._base import _Group as Group
-from ._base import _OpticalElement as OpticalElement
-from .typing import PositionLike, VectorLike
+from ._base import (
+    _RIGHT as RIGHT,
+    _UP as UP,
+    _get_normal_vector as get_normal_vector,
+    _Group as Group,
+    _OpticalElement as OpticalElement,
+)
+from .typing import Position, PositionLike, Vector, VectorLike
 
-__all__ = ["_Fiber", "_FiberSplitter", "_FiberCoupler"]  # noqa: RUF022
+__all__: list[str] = ["_Fiber", "_FiberSplitter", "_FiberCoupler"]  # noqa: RUF022
 
 
 class _Fiber(OpticalElement):
@@ -281,7 +283,9 @@ class _FiberSplitter(Group):
 
         # Resolve input position
         input_pos = (
-            input_pos.center if hasattr(input_pos, "center") else np.asarray(input_pos)
+            input_pos.center
+            if isinstance(input_pos, OpticalElement)
+            else np.asarray(input_pos)
         )
 
         # Normalize axis and compute transverse (perp) direction
@@ -579,7 +583,7 @@ class _FiberSplitter(Group):
         return super().flip(axis, about_point)
 
     # override the move_to method such that the anchor is the input and not center point
-    def move_to(self, position: PositionLike | OpticalElement):
+    def move_to(self, target: PositionLike | OpticalElement):
         """Move the splitter so that its input point is placed at ``position``.
 
         This overrides the base `Group.move_to` behavior, which typically uses
@@ -589,15 +593,17 @@ class _FiberSplitter(Group):
 
         Parameters
         ----------
-        position : PositionLike or OpticalElement
+        target : PositionLike or OpticalElement
             Target location for the input point. May be an object with a
             ``center`` attribute or an array-like ``(x, y)`` coordinate.
         """
         # resolve position
-        pos = position.center if hasattr(position, "center") else np.asarray(position)
+        pos: Position = (
+            target.center if isinstance(target, OpticalElement) else np.asarray(target)
+        )
 
         # compute shift vector from current input position to new position
-        shift_vec = pos - self.input_point.center
+        shift_vec: Vector = pos - self.input_point.center
 
         # apply shift to the whole splitter
         # (delegates to Fiber.shift, which updates the points)
@@ -673,9 +679,9 @@ class _FiberCoupler(Group):
         kwargs.setdefault("color", "C0")
 
         # resolve center
-        center = (
+        center: Position = (
             position.center
-            if hasattr(position, "center")
+            if isinstance(position, OpticalElement)
             else np.asarray(position, dtype=float)
         )
 
@@ -690,14 +696,14 @@ class _FiberCoupler(Group):
         half_h = float(height) / 2.0
 
         # corner points (rectangle)
-        in_a = center - half_len * axis + half_h * axis_transverse
-        in_b = center - half_len * axis - half_h * axis_transverse
-        out_a = center + half_len * axis + half_h * axis_transverse
-        out_b = center + half_len * axis - half_h * axis_transverse
+        in_a: Position = center - half_len * axis + half_h * axis_transverse
+        in_b: Position = center - half_len * axis - half_h * axis_transverse
+        out_a: Position = center + half_len * axis + half_h * axis_transverse
+        out_b: Position = center + half_len * axis - half_h * axis_transverse
 
         # midpoints along the centerline between input and output (shared per channel)
-        mid_a = center + (min_separation / 2) * axis_transverse
-        mid_b = center - (min_separation / 2) * axis_transverse
+        mid_a: Position = center + (min_separation / 2) * axis_transverse
+        mid_b: Position = center - (min_separation / 2) * axis_transverse
 
         # create fibers (segments). Use two segments per channel: one from the input
         # to the shared centerline midpoint and one from that midpoint to the output.
