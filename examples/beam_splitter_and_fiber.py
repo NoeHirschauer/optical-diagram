@@ -4,7 +4,7 @@
 `BeamSplitter` and `Fiber` example
 ==================================
 
-Setup with a beam splitter, a fiber, various lenses & raytracing to position the fiber correctly.
+Setup with a beam splitter, a fiber, various lenses & raytracing to position the fiber.
 
 This example shows how to create a setup with a beam splitter that splits an incoming
 beam into two paths, one of which is coupled into an optical fiber leading to a box.

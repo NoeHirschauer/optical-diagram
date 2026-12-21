@@ -10,7 +10,7 @@ The setup consists of:
 
 - a large converging objective (`ConvergingLens` element)
 - a shorter negative-focal diverging eyepiece (`DivergingLens` element)
-- a `RayTracedBeam` propagating through the system for on-axis and off-axis collimated sources
+- a `RayTracedBeam` propagating through the system for on- and off-axis collimated sources
 
 This script is intentionally verbose in comments to demonstrate how to declare
 and initialize every OpticalElement used.
