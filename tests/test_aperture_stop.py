@@ -2,12 +2,12 @@ import numpy as np
 import pytest
 from matplotlib.path import Path
 
-from optical_diagram._annotations import _Aperture, _Plane, _Point
-from optical_diagram._beams import _RayTracedBeam
+from optical_diagram._annotations import Plane, Point
+from optical_diagram._beams import Aperture, RayTracedBeam
 
 
 def test_aperture_stop_draws_two_wall_segments_around_clear_aperture():
-    stop = _Aperture(clear_diameter=1.0, size=4.0)
+    stop = Aperture(clear_diameter=1.0, size=4.0)
 
     artist = stop._get_mpl_artist()
     path = artist.get_path()
@@ -20,7 +20,7 @@ def test_aperture_stop_draws_two_wall_segments_around_clear_aperture():
 
 
 def test_aperture_stop_passes_through_hole_and_routes_blocked_ray_to_edge():
-    stop = _Aperture(clear_diameter=1.0, size=4.0)
+    stop = Aperture(clear_diameter=1.0, size=4.0)
 
     through = stop._trace_ray((-2, 0.25), (1, 0))
     assert through is not None
@@ -40,10 +40,10 @@ def test_aperture_stop_passes_through_hole_and_routes_blocked_ray_to_edge():
 
 
 def test_diverging_ray_traced_beam_continues_from_aperture_edge():
-    source = _Point((-2, 0))
-    stop = _Aperture(clear_diameter=1.0, size=4.0)
-    end = _Plane((2, 0), size=4.0)
-    beam = _RayTracedBeam([source, stop, end], divergence=30)
+    source = Point((-2, 0))
+    stop = Aperture(clear_diameter=1.0, size=4.0)
+    end = Plane((2, 0), size=4.0)
+    beam = RayTracedBeam([source, stop, end], divergence=30)
 
     paths = [path.vertices for path in beam._get_mpl_artist().get_paths()]
 
@@ -53,7 +53,7 @@ def test_diverging_ray_traced_beam_continues_from_aperture_edge():
 
 
 def test_scaling_aperture_stop_scales_clear_diameter_and_wall_size():
-    stop = _Aperture(clear_diameter=1.0, size=2.0)
+    stop = Aperture(clear_diameter=1.0, size=2.0)
 
     stop.scale(2)
 
@@ -67,15 +67,15 @@ def test_scaling_aperture_stop_scales_clear_diameter_and_wall_size():
 )
 def test_aperture_stop_rejects_invalid_dimensions(clear_diameter, size):
     with pytest.raises(ValueError):
-        _Aperture(clear_diameter=clear_diameter, size=size)
+        Aperture(clear_diameter=clear_diameter, size=size)
 
 
 def test_collimated_beam_stays_horizontal_through_offset_apertures():
-    plane_in = _Plane((-4, 0), size=3)
-    plane_out = _Plane((4, 0), size=3)
-    aperture_in = _Aperture((-1, 0.25), clear_diameter=1, size=3)
-    aperture_out = _Aperture((1, -0.25), clear_diameter=1, size=3)
-    beam = _RayTracedBeam(
+    plane_in = Plane((-4, 0), size=3)
+    plane_out = Plane((4, 0), size=3)
+    aperture_in = Aperture((-1, 0.25), clear_diameter=1, size=3)
+    aperture_out = Aperture((1, -0.25), clear_diameter=1, size=3)
+    beam = RayTracedBeam(
         [plane_in, aperture_in, aperture_out, plane_out],
         divergence=0,
         initial_width=2,
@@ -91,10 +91,10 @@ def test_collimated_beam_stays_horizontal_through_offset_apertures():
 
 
 def test_diverging_beam_reaches_the_aperture_edge_from_its_source():
-    source = _Point((-4, 0))
-    stop = _Aperture((-3, 0), clear_diameter=0.2, size=1.5)
-    end = _Plane((0, 0), size=3)
-    beam = _RayTracedBeam([source, stop, end], divergence=15)
+    source = Point((-4, 0))
+    stop = Aperture((-3, 0), clear_diameter=0.2, size=1.5)
+    end = Plane((0, 0), size=3)
+    beam = RayTracedBeam([source, stop, end], divergence=15)
 
     segments = [path.vertices for path in beam._get_mpl_artist().get_paths()]
 
@@ -103,10 +103,10 @@ def test_diverging_beam_reaches_the_aperture_edge_from_its_source():
 
 
 def test_beam_entirely_blocked_by_aperture_does_not_reach_next_element():
-    source = _Point((-4, 0.5))
-    stop = _Aperture((-3, 0), clear_diameter=0.2, size=1.5)
-    end = _Plane((0, 0), size=3)
-    beam = _RayTracedBeam([source, stop, end], divergence=8)
+    source = Point((-4, 0.5))
+    stop = Aperture((-3, 0), clear_diameter=0.2, size=1.5)
+    end = Plane((0, 0), size=3)
+    beam = RayTracedBeam([source, stop, end], divergence=8)
 
     assert len(beam._get_mpl_artist().get_paths()) == 1
     with pytest.raises(RuntimeError, match="blocked by an aperture stop"):

@@ -1,17 +1,19 @@
+"""Main figure container"""
+
 from collections.abc import Iterable
 from typing import Any, Literal, Self
 
 import matplotlib.pyplot as plt
 import numpy as np
 
-from ._base import _OpticalElement as OpticalElement
+from ._base import OpticalElement
 
 __all__: list[str] = [
-    # "_OpticalTable",
+    # "OpticalTable",
 ]
 
 
-class _OpticalTable:
+class OpticalTable:
     """The main container for the optical setup."""
 
     def __init__(

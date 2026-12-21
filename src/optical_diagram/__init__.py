@@ -118,53 +118,53 @@ __version__ = _importlib_metadata.version("optical_diagram")
 
 
 from ._base import (
-    _RIGHT as RIGHT,
-    _LEFT as LEFT,
-    _UP as UP,
-    _DOWN as DOWN,
-    _UR as UR,
-    _UL as UL,
-    _DR as DR,
-    _DL as DL,
-    _ORIGIN as ORIGIN,
-    _OpticalElement as OpticalElement,
-    _OpticalSystem as OpticalSystem,
-    _Group as Group,
-    _get_axis_direction as get_axis_direction,
-    _get_normal_direction as get_normal_direction,
-    _get_normal_vector as get_normal_vector,
+    RIGHT as RIGHT,
+    LEFT as LEFT,
+    UP as UP,
+    DOWN as DOWN,
+    UR as UR,
+    UL as UL,
+    DR as DR,
+    DL as DL,
+    ORIGIN as ORIGIN,
+    OpticalElement as OpticalElement,
+    OpticalSystem as OpticalSystem,
+    Group as Group,
+    get_axis_direction as get_axis_direction,
+    get_normal_direction as get_normal_direction,
+    get_normal_vector as get_normal_vector,
 )
 from ._mirrors import (
-    _PlaneMirror as PlaneMirror,
-    _ConcaveMirror as ConcaveMirror,
-    _ConvexMirror as ConvexMirror,
-    _BeamSplitter as BeamSplitter,
+    PlaneMirror as PlaneMirror,
+    ConcaveMirror as ConcaveMirror,
+    ConvexMirror as ConvexMirror,
+    BeamSplitter as BeamSplitter,
 )
 from ._lenses import (
-    _ConvergingLens as ConvergingLens,
-    _DivergingLens as DivergingLens,
+    ConvergingLens as ConvergingLens,
+    DivergingLens as DivergingLens,
 )
 from ._beams import (
-    _SimpleBeam as SimpleBeam,
-    _DivergingBeam as DivergingBeam,
-    _RayTracedBeam as RayTracedBeam,
+    Aperture as Aperture,
+    SimpleBeam as SimpleBeam,
+    DivergingBeam as DivergingBeam,
+    RayTracedBeam as RayTracedBeam,
 )
 from ._annotations import (
-    _Plane as Plane,
-    _Aperture as Aperture,
-    _Circle as Circle,
-    _Point as Point,
-    _OpticalAxis as OpticalAxis,
-    _Label as Label,
-    _Rectangle as Rectangle,
-    _SurroundingRectangle as SurroundingRectangle,
+    Plane as Plane,
+    Circle as Circle,
+    Point as Point,
+    OpticalAxis as OpticalAxis,
+    Label as Label,
+    Rectangle as Rectangle,
+    SurroundingRectangle as SurroundingRectangle,
 )
 from ._fiber import (
-    _Fiber as Fiber,
-    _FiberSplitter as FiberSplitter,
-    _FiberCoupler as FiberCoupler,
+    Fiber as Fiber,
+    FiberSplitter as FiberSplitter,
+    FiberCoupler as FiberCoupler,
 )
-from ._table import _OpticalTable as OpticalTable
+from ._table import OpticalTable as OpticalTable
 
 __all__: list[str] = [  # noqa: RUF022
     # Directions

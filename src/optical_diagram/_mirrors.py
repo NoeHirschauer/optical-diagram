@@ -1,23 +1,22 @@
+"""Mirrors and their optical interactions"""
+
 import numpy as np
 from matplotlib.patches import (
     FancyArrowPatch,
     Polygon as MplPolygon,
 )
 
-from ._base import (
-    _ORIGIN as ORIGIN,
-    _OpticalSystem as OpticalSystem,
-)
+from ._base import ORIGIN, OpticalSystem
 
 __all__: list[str] = [
-    # "_PlaneMirror",
-    # "_ConcaveMirror",
-    # "_ConvexMirror",
-    # "_BeamSplitter",
+    # "PlaneMirror",
+    # "ConcaveMirror",
+    # "ConvexMirror",
+    # "BeamSplitter",
 ]
 
 
-class _Mirror(OpticalSystem):
+class Mirror(OpticalSystem):
     """Base class for all mirrors (Plane, Concave, Convex)."""
 
     def _get_local_points(self):
@@ -32,7 +31,8 @@ class _Mirror(OpticalSystem):
 
         Notes
         -----
-        The math behind this uses the thin lens equation in slope space, adding a reflection:
+        The math behind this uses the thin lens equation in slope space, adding a
+        reflection:
 
         .. math::
 
@@ -65,7 +65,7 @@ class _Mirror(OpticalSystem):
         return new_dir / np.linalg.norm(new_dir)
 
 
-class _PlaneMirror(_Mirror):
+class PlaneMirror(Mirror):
     """A flat mirror represented by a straight line."""
 
     def __init__(self, position=ORIGIN, size=1, angle=0, **kwargs):
@@ -78,8 +78,8 @@ class _PlaneMirror(_Mirror):
         return FancyArrowPatch(pts[0], pts[1], **style)
 
 
-class _ConcaveMirror(_Mirror):
-    """A converging mirror (f > 0) represented by ``]`` (for light coming from the left)."""
+class ConcaveMirror(Mirror):
+    """A converging mirror (f > 0) represented by ``]`` (light coming from the left)."""
 
     def __init__(self, position=ORIGIN, size=1, angle=0.0, focal_length=None, **kwargs):
         # make sure focal_length is positive
@@ -95,8 +95,8 @@ class _ConcaveMirror(_Mirror):
         return FancyArrowPatch(pts[0], pts[1], **style)
 
 
-class _ConvexMirror(_Mirror):
-    """A diverging mirror (f < 0) represented by ``[`` (for light coming from the left)."""
+class ConvexMirror(Mirror):
+    """A diverging mirror (f < 0) represented by ``[`` (light coming from the left)."""
 
     def __init__(self, position=ORIGIN, size=1, angle=0.0, focal_length=None, **kwargs):
         # make sure focal_length is negative
@@ -112,7 +112,7 @@ class _ConvexMirror(_Mirror):
         return FancyArrowPatch(pts[0], pts[1], **style)
 
 
-class _BeamSplitter(OpticalSystem):
+class BeamSplitter(OpticalSystem):
     """A cubic BeamSplitter represented by a box with a diagonal.
 
     By default, the diagonal splits the cube from bottom-left to top-right.

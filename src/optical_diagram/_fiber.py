@@ -1,27 +1,23 @@
+"""Fiber elements and integrated components"""
+
 from typing import Literal, Self
 
 import numpy as np
 from matplotlib.patches import PathPatch
 from matplotlib.path import Path
 
-from ._annotations import _Point as Point
-from ._base import (
-    _RIGHT as RIGHT,
-    _UP as UP,
-    _get_normal_vector as get_normal_vector,
-    _Group as Group,
-    _OpticalElement as OpticalElement,
-)
+from ._annotations import Point
+from ._base import RIGHT, UP, Group, OpticalElement, get_normal_vector
 from .typings import Position, PositionLike, Vector, VectorLike
 
 __all__: list[str] = [
-    # "_Fiber",
-    # "_FiberSplitter",
-    # "_FiberCoupler",
+    # "Fiber",
+    # "FiberSplitter",
+    # "FiberCoupler",
 ]
 
 
-class _Fiber(OpticalElement):
+class Fiber(OpticalElement):
     """Connects two points or elements with a smooth cubic spline.
 
     Endpoints are full Point objects, supporting raytracing and alignment.
@@ -223,7 +219,7 @@ class _Fiber(OpticalElement):
             ax.add_patch(self.end_point._get_mpl_artist())
 
 
-class _FiberSplitter(Group):
+class FiberSplitter(Group):
     """Composite element: `Group` of two `.Fiber` objects sharing a common input `Point`.
 
     Notes
@@ -318,8 +314,8 @@ class _FiberSplitter(Group):
             raise ValueError("alignment must be 'center', 'top' or 'bottom'")
 
         # Create internal Fibers and and map their Points to this object's Points
-        fa = _Fiber(input_pos, out_a_pos, **kwargs)
-        fb = _Fiber(input_pos, out_b_pos, **kwargs)
+        fa = Fiber(input_pos, out_a_pos, **kwargs)
+        fb = Fiber(input_pos, out_b_pos, **kwargs)
 
         self.input_point: Point = fa.start_point  # shared input Point
         """The input point of the splitter."""
@@ -327,9 +323,9 @@ class _FiberSplitter(Group):
         """The output point A of the splitter."""
         self.out_b_point: Point = fb.end_point  # output B Point
         """The output point B of the splitter."""
-        self.fiber_a: _Fiber = fa
+        self.fiber_a: Fiber = fa
         """The internal Fiber connecting the input to output A."""
-        self.fiber_b: _Fiber = fb
+        self.fiber_b: Fiber = fb
         """The internal Fiber connecting the input to output B."""
 
         # Initialize as a Group containing only the Fibers for correct transforms
@@ -631,7 +627,7 @@ class _FiberSplitter(Group):
         if self._show_out_b:
             ax.add_patch(self.out_b_point._get_mpl_artist())
         if self._show_labels:
-            from ._annotations import _Label as Label
+            from ._annotations import Label
 
             A = self._axis
 
@@ -646,7 +642,7 @@ class _FiberSplitter(Group):
             point_labels.draw(ax)
 
 
-class _FiberCoupler(Group):
+class FiberCoupler(Group):
     """Coupler between 2 channels (2 inputs, 2 outputs)
 
     Implemented as a Group of 4 Fibers to be able to independently control the center
@@ -714,11 +710,11 @@ class _FiberCoupler(Group):
         # This keeps the input/output endpoints fixed while allowing the center
         # separation (distance between mid_a and mid_b) to be adjusted independently
         # of the overall coupler geometry.
-        fa1 = _Fiber(in_a, mid_a, **kwargs)
-        fa2 = _Fiber(mid_a, out_a, **kwargs)
+        fa1 = Fiber(in_a, mid_a, **kwargs)
+        fa2 = Fiber(mid_a, out_a, **kwargs)
 
-        fb1 = _Fiber(in_b, mid_b, **kwargs)
-        fb2 = _Fiber(mid_b, out_b, **kwargs)
+        fb1 = Fiber(in_b, mid_b, **kwargs)
+        fb2 = Fiber(mid_b, out_b, **kwargs)
 
         # store point references (corners & mids)
         self.in_a_point: Point = fa1.start_point
@@ -773,7 +769,7 @@ class _FiberCoupler(Group):
         self.fiber_b2.color = value
 
     def _update_geometry(self):
-        """Internal helper to update corner and mid point positions based on new geometry."""
+        """Helper to update corner and mid point positions based on new geometry."""
 
         A = self._axis
         AT = self._axis_transverse
@@ -886,7 +882,7 @@ class _FiberCoupler(Group):
         return self
 
     def set_min_separation(self, value: float) -> Self:
-        """Set the minimum separation between the two channels at the center. Chainable."""
+        """Set the minimum distance between the two channels at the center. Chainable."""
         self.min_separation = value
         return self
 
@@ -978,7 +974,7 @@ class _FiberCoupler(Group):
         if self._show_out_b:
             ax.add_patch(self.out_b_point._get_mpl_artist())
         if self._show_labels:
-            from ._annotations import _Label as Label
+            from ._annotations import Label
 
             A = self._axis
 

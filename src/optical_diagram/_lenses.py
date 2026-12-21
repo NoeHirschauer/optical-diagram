@@ -1,18 +1,17 @@
+"""Lenses and their optical interactions"""
+
 import numpy as np
 from matplotlib.patches import FancyArrowPatch
 
-from ._base import (
-    _ORIGIN as ORIGIN,
-    _OpticalSystem as OpticalSystem,
-)
+from ._base import ORIGIN, OpticalSystem
 
 __all__: list[str] = [
-    # "_ConvergingLens",
-    # "_DivergingLens",
+    # "ConvergingLens",
+    # "DivergingLens",
 ]
 
 
-class _Lens(OpticalSystem):
+class Lens(OpticalSystem):
     """Base class for lenses."""
 
     def _get_local_points(self):
@@ -75,7 +74,7 @@ class _Lens(OpticalSystem):
         return new_dir / np.linalg.norm(new_dir)
 
 
-class _ConvergingLens(_Lens):
+class ConvergingLens(Lens):
     """A converging lens represented by an outwards pointing double-headed arrow."""
 
     def __init__(self, position=ORIGIN, size=1, angle=0, focal_length=None, **kwargs):
@@ -87,7 +86,7 @@ class _ConvergingLens(_Lens):
         super().__init__(position, size, angle, focal_length, **kwargs)
 
 
-class _DivergingLens(_Lens):
+class DivergingLens(Lens):
     """A diverging lens represented by an inwards pointing double-headed arrow."""
 
     def __init__(self, position=ORIGIN, size=1, angle=0, focal_length=None, **kwargs):
