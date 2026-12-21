@@ -13,15 +13,15 @@ from ._base import (
 )
 from .typings import PositionLike, VectorLike
 
-__all__: list[str] = [  # noqa: RUF022
-    "_Plane",
-    "_ApertureStop",
-    "_Point",
-    "_Circle",
-    "_OpticalAxis",
-    "_Label",
-    "_Rectangle",
-    "_SurroundingRectangle",
+__all__: list[str] = [
+    # "_Plane",
+    # "_ApertureStop",
+    # "_Point",
+    # "_Circle",
+    # "_OpticalAxis",
+    # "_Label",
+    # "_Rectangle",
+    # "_SurroundingRectangle",
 ]
 
 

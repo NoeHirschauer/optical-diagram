@@ -6,7 +6,9 @@ import numpy as np
 
 from ._base import _OpticalElement as OpticalElement
 
-__all__: list[str] = ["_OpticalTable"]
+__all__: list[str] = [
+    # "_OpticalTable",
+]
 
 
 class _OpticalTable:

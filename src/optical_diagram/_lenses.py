@@ -6,7 +6,10 @@ from ._base import (
     _OpticalSystem as OpticalSystem,
 )
 
-__all__: list[str] = ["_ConvergingLens", "_DivergingLens"]
+__all__: list[str] = [
+    # "_ConvergingLens",
+    # "_DivergingLens",
+]
 
 
 class _Lens(OpticalSystem):

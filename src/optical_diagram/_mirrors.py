@@ -9,11 +9,11 @@ from ._base import (
     _OpticalSystem as OpticalSystem,
 )
 
-__all__: list[str] = [  # noqa: RUF022
-    "_PlaneMirror",
-    "_ConcaveMirror",
-    "_ConvexMirror",
-    "_BeamSplitter",
+__all__: list[str] = [
+    # "_PlaneMirror",
+    # "_ConcaveMirror",
+    # "_ConvexMirror",
+    # "_BeamSplitter",
 ]
 
 

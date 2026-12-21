@@ -71,6 +71,7 @@ Beams & Ray Tracing
 
 Classes implementing beam-tracing utilities::
 
+    ApertureStop
     SimpleBeam
     DivergingBeam
     RayTracedBeam

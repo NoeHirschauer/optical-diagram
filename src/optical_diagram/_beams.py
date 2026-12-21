@@ -10,7 +10,11 @@ from matplotlib.pyplot import (
 from ._base import _OpticalElement as OpticalElement
 from .typings import Position
 
-__all__: list[str] = ["_SimpleBeam", "_DivergingBeam", "_RayTracedBeam"]  # noqa: RUF022
+__all__: list[str] = [
+    # "_SimpleBeam",
+    # "_DivergingBeam",
+    # "_RayTracedBeam",
+]
 
 
 class _SimpleBeam(OpticalElement):
