@@ -111,3 +111,29 @@ def test_beam_entirely_blocked_by_aperture_does_not_reach_next_element():
     assert len(beam._get_mpl_artist().get_paths()) == 1
     with pytest.raises(RuntimeError, match="blocked by an aperture stop"):
         beam.get_intersection_with(end)
+
+
+def test_beam_divergence_does_not_change_output_if_masked_by_aperture():
+    # this test ensures that the divergence of a beam does not affect the output
+    # (i.e. the ray that passes through the aperture) if both marginal rays are
+    # blocked by the aperture stop.
+    # In this case, as the aperture is always limited by the clear diameter, the output
+    # should be the same regardless of the divergence of the beam.
+
+    source = Point((-4, 0))
+    stop = Aperture((-3, 0), clear_diameter=0.2, size=1.5)
+    end = Plane((0, 0), size=3)
+
+    beam_div_10 = RayTracedBeam([source, stop, end], divergence=10)
+    beam_div_15 = RayTracedBeam([source, stop, end], divergence=15)
+    beam_div_20 = RayTracedBeam([source, stop, end], divergence=20)
+
+    segments_10 = [path.vertices for path in beam_div_10._get_mpl_artist().get_paths()]
+    segments_15 = [path.vertices for path in beam_div_15._get_mpl_artist().get_paths()]
+    segments_20 = [path.vertices for path in beam_div_20._get_mpl_artist().get_paths()]
+
+    # The incoming segment varies with source divergence, but the aperture-limited
+    # output segment is defined by the clear aperture and should remain unchanged.
+    assert not np.allclose(segments_10[0], segments_15[0])
+    assert np.allclose(segments_10[1:], segments_15[1:])
+    assert np.allclose(segments_10[1:], segments_20[1:])

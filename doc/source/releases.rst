@@ -10,14 +10,18 @@ Releases
 
 
 -------------
-Version 0.6.1
+Version 0.6.2
 -------------
-- Previous `optical_diagram.typing` module has been renamed to `optical_diagram.typings` to avoid confusion with the built-in `typing` module.
-- Added `Aperture` class for modeling apertures in the optical diagram which has lead to a lot of under-the-hood implementation changes for `RayTracedBeam` which may prove useful for more complex elements in the future.
+- Rolled back the renaming of private implementation classes in the private modules to have a leading underscore. The public API is unchanged, but the internal implementation classes in the private modules are now named without a leading underscore. For example, the public `Fiber` class is still re-exported at the top level of the package, while the internal implementation class in `_fiber.py` is now named `Fiber` instead of `_Fiber`. The private modules `__all__` lists have been emptied to avoid confusion.
 
 -----------------
 Previous Releases
 -----------------
+
+Version 0.6.1
+-------------
+- Previous `optical_diagram.typing` module has been renamed to `optical_diagram.typings` to avoid confusion with the built-in `typing` module.
+- Added `Aperture` class for modeling apertures in the optical diagram which has lead to a lot of under-the-hood implementation changes for `RayTracedBeam` which may prove useful for more complex elements in the future.
 
 Version 0.6.0
 -------------
