@@ -71,7 +71,7 @@ Beams & Ray Tracing
 
 Classes implementing beam-tracing utilities::
 
-    ApertureStop
+    Aperture
     SimpleBeam
     DivergingBeam
     RayTracedBeam
@@ -151,7 +151,7 @@ from ._beams import (
 )
 from ._annotations import (
     _Plane as Plane,
-    _ApertureStop as ApertureStop,
+    _Aperture as Aperture,
     _Circle as Circle,
     _Point as Point,
     _OpticalAxis as OpticalAxis,
@@ -201,7 +201,7 @@ __all__: list[str] = [  # noqa: RUF022
     "FiberSplitter",
     "FiberCoupler",
     # Beams
-    "ApertureStop",
+    "Aperture",
     "SimpleBeam",
     "DivergingBeam",
     "RayTracedBeam",

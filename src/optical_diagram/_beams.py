@@ -7,6 +7,7 @@ from matplotlib.pyplot import (
     Polygon as MplPolygon,
 )
 
+from ._annotations import _Aperture
 from ._base import _OpticalElement as OpticalElement
 from .typings import Position
 
@@ -188,13 +189,24 @@ class _RayTracedBeam(OpticalElement):
         t = (v2[0] * (p2[1] - p1[1]) - v2[1] * (p2[0] - p1[0])) / det
         return p1 + t * v1
 
+    def _get_initial_axis(self):
+        next_element = next(
+            (
+                element
+                for element in self.elements[1:]
+                if not isinstance(element, _Aperture)
+            ),
+            self.elements[1],
+        )
+        axis = next_element.center - self.elements[0].center
+        return axis / np.linalg.norm(axis)
+
     def _get_mpl_artist(self):
         if len(self.elements) < 2:
             return MplPolygon(np.array([[0, 0]]), closed=False)
 
         # 1. Initial Setup: Calculate starting points and directions
-        axis = self.elements[1].center - self.elements[0].center
-        axis /= np.linalg.norm(axis)
+        axis = self._get_initial_axis()
         perp = np.array([-axis[1], axis[0]])
 
         # Current top and bottom marginal ray positions
@@ -213,22 +225,39 @@ class _RayTracedBeam(OpticalElement):
         # 2. Iterate through gaps between elements
         for i in range(len(self.elements) - 1):
             next_el: OpticalElement = self.elements[i + 1]
+            future_pos = (
+                self.elements[i + 2].center if i + 2 < len(self.elements) else None
+            )
 
-            # Find intersections for both rays with the next element
-            t_hit = next_el._intersect(t_pos, t_dir)
-            b_hit = next_el._intersect(b_pos, b_dir)
+            preserve_direction = np.allclose(t_dir, b_dir)
+            t_trace = next_el._trace_ray(t_pos, t_dir, future_pos, preserve_direction)
+            b_trace = next_el._trace_ray(b_pos, b_dir, future_pos, preserve_direction)
+            t_hit = t_trace[0][-1] if t_trace is not None else None
+            b_hit = b_trace[0][-1] if b_trace is not None else None
+            fully_blocked = isinstance(next_el, _Aperture) and next_el._blocks_beam(
+                (t_pos, b_pos), (t_dir, b_dir)
+            )
+            if fully_blocked:
+                assert t_trace is not None and b_trace is not None
+                t_hit = t_trace[0][0]
+                b_hit = b_trace[0][0]
 
             # Fallback projection if rays miss the physical aperture (for visualization)
             if t_hit is None or b_hit is None:
                 normal = next_el.get_normal_vector()
-                for ray_p, ray_d in [(t_pos, t_dir), (b_pos, b_dir)]:
+                for ray_p, ray_d, missing, is_top in (
+                    (t_pos, t_dir, t_trace is None, True),
+                    (b_pos, b_dir, b_trace is None, False),
+                ):
+                    if not missing:
+                        continue
                     denom = np.dot(ray_d, normal)
                     if abs(denom) > 1e-9:
                         hit = (
                             ray_p
                             + (np.dot(next_el.center - ray_p, normal) / denom) * ray_d
                         )
-                        if ray_p is t_pos:
+                        if is_top:
                             t_hit = hit
                         else:
                             b_hit = hit
@@ -236,17 +265,33 @@ class _RayTracedBeam(OpticalElement):
                 if t_hit is None or b_hit is None:
                     break
 
-            # Create a quadrilateral for this gap: [Top_Start, Bot_Start, Bot_end, Top_end]
-            polys.append(np.array([t_pos, b_pos, b_hit, t_hit]))
+            # Trace the top path forward and bottom path backward to close the beam area.
+            t_path = (
+                [t_hit]
+                if fully_blocked
+                else (t_trace[0] if t_trace is not None else [t_hit])
+            )
+            b_path = (
+                [b_hit]
+                if fully_blocked
+                else (b_trace[0] if b_trace is not None else [b_hit])
+            )
+            polys.append(np.array([t_pos, *t_path, *reversed(b_path), b_pos]))
+            if fully_blocked:
+                break
 
             # 3. Update for the next segment
             # Calculate new directions after interacting with the element
-            future_pos = (
-                self.elements[i + 2].center if i + 2 < len(self.elements) else None
+            t_dir = (
+                t_trace[1]
+                if t_trace is not None
+                else next_el._interact(t_hit, t_dir, future_pos)
             )
-            t_dir = next_el._interact(t_hit, t_dir, future_pos)
-            b_dir = next_el._interact(b_hit, b_dir, future_pos)
-
+            b_dir = (
+                b_trace[1]
+                if b_trace is not None
+                else next_el._interact(b_hit, b_dir, future_pos)
+            )
             # The hit points on this surface become the start points for the next gap
             t_pos, b_pos = t_hit, b_hit
 
@@ -306,8 +351,7 @@ class _RayTracedBeam(OpticalElement):
             return np.asarray(element.center, dtype=float)
 
         # Initialize marginal ray positions and directions (same as _get_mpl_artist)
-        axis = self.elements[1].center - self.elements[0].center
-        axis = axis / np.linalg.norm(axis)
+        axis = self._get_initial_axis()
         perp = np.array([-axis[1], axis[0]])
 
         t_pos: Position = self.elements[0].center + perp * (self.initial_width / 2)
@@ -322,16 +366,33 @@ class _RayTracedBeam(OpticalElement):
         # Propagate until we compute hits on the target element
         for i in range(len(self.elements) - 1):
             next_el: OpticalElement = self.elements[i + 1]
+            future_pos = (
+                self.elements[i + 2].center if i + 2 < len(self.elements) else None
+            )
 
-            # Primary intersection test
-            t_hit = next_el._intersect(t_pos, t_dir)
-            b_hit = next_el._intersect(b_pos, b_dir)
+            preserve_direction = np.allclose(t_dir, b_dir)
+            t_trace = next_el._trace_ray(t_pos, t_dir, future_pos, preserve_direction)
+            b_trace = next_el._trace_ray(b_pos, b_dir, future_pos, preserve_direction)
+            t_hit = t_trace[0][-1] if t_trace is not None else None
+            b_hit = b_trace[0][-1] if b_trace is not None else None
+            fully_blocked = isinstance(next_el, _Aperture) and next_el._blocks_beam(
+                (t_pos, b_pos), (t_dir, b_dir)
+            )
+            if fully_blocked:
+                assert t_trace is not None and b_trace is not None
+                t_hit = t_trace[0][0]
+                b_hit = b_trace[0][0]
 
             # Fallback projection if rays miss the aperture (mirrors the visualization
             # fallback)
             if t_hit is None or b_hit is None:
                 normal = next_el.get_normal_vector()
-                for ray_p, ray_d, assign_to in ((t_pos, t_dir, "t"), (b_pos, b_dir, "b")):
+                for ray_p, ray_d, assign_to, missing in (
+                    (t_pos, t_dir, "t", t_trace is None),
+                    (b_pos, b_dir, "b", b_trace is None),
+                ):
+                    if not missing:
+                        continue
                     denom = np.dot(ray_d, normal)
                     if abs(denom) > 1e-9:
                         hit: Position = (
@@ -354,17 +415,22 @@ class _RayTracedBeam(OpticalElement):
                 t_hit: Position = np.asarray(t_hit, dtype=float)
                 b_hit: Position = np.asarray(b_hit, dtype=float)
                 return (t_hit + b_hit) / 2.0
+            if fully_blocked:
+                raise RuntimeError(
+                    "Beam is blocked by an aperture stop before the requested element."
+                )
 
             # Prepare for next gap: update directions and start points
-            future_pos = (
-                self.elements[i + 2].center if i + 2 < len(self.elements) else None
-            )
             assert t_hit is not None
             assert b_hit is not None
-            t_dir = next_el._interact(t_hit, t_dir, future_pos)
-            b_dir = next_el._interact(b_hit, b_dir, future_pos)
+            t_dir = (
+                t_trace[1]
+                if t_trace is not None
+                else next_el._interact(t_hit, t_dir, future_pos)
+            )
+            b_dir = (
+                b_trace[1]
+                if b_trace is not None
+                else next_el._interact(b_hit, b_dir, future_pos)
+            )
             t_pos, b_pos = t_hit, b_hit
-
-
-if __name__ == "__main__":
-    print("ok")

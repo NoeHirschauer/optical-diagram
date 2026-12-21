@@ -5,6 +5,7 @@ from typing import Any, Self
 
 import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib.artist import Artist
 from numpy.typing import ArrayLike
 
 from .typings import Position, PositionLike, Vector, VectorLike
@@ -442,6 +443,24 @@ class _OpticalElement(ABC):
         ray_direction = np.asarray(ray_direction, dtype=float)
         return ray_direction / np.linalg.norm(ray_direction)  # Ensure normalized
 
+    def _trace_ray(
+        self,
+        ray_origin: PositionLike,
+        ray_direction: VectorLike,
+        next_element_center: PositionLike | None = None,
+        preserve_direction: bool = False,
+    ) -> tuple[list[Position], Vector] | None:
+        """Return the path and outgoing direction for a ray that intersects this element.
+
+        ``preserve_direction`` is available to elements whose ray tracing behavior
+        depends on whether the incoming beam is parallel.
+        """
+        intersection = self._intersect(ray_origin, ray_direction)
+        if intersection is None:
+            return None
+        direction = self._interact(intersection, ray_direction, next_element_center)
+        return [intersection], direction
+
     # -------------------------------------------------------------------------
     # Transformations (Chainable)
     # -------------------------------------------------------------------------
@@ -761,7 +780,7 @@ class _OpticalElement(ABC):
     # Rendering
     # -------------------------------------------------------------------------
     @abstractmethod
-    def _get_mpl_artist(self):
+    def _get_mpl_artist(self) -> Artist:
         """Generate and return the matplotlib artist for the current state."""
 
     def draw(self, ax: plt.Axes):
@@ -773,7 +792,7 @@ class _OpticalElement(ABC):
             The axes to which the element will be added.
         """
         artist = self._get_mpl_artist()
-        ax.add_patch(artist)
+        ax.add_artist(artist)
         return artist
 
 

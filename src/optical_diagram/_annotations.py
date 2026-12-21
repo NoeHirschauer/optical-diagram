@@ -4,18 +4,20 @@ import numpy as np
 from matplotlib.patches import (
     Circle as MplCircle,
     FancyArrowPatch,
+    PathPatch,
     Polygon as MplPolygon,
 )
+from matplotlib.path import Path as MplPath
 
 from ._base import (
     _ORIGIN as ORIGIN,
     _OpticalElement as OpticalElement,
 )
-from .typings import PositionLike, VectorLike
+from .typings import Position, PositionLike, Vector, VectorLike
 
 __all__: list[str] = [
     # "_Plane",
-    # "_ApertureStop",
+    # "_Aperture",
     # "_Point",
     # "_Circle",
     # "_OpticalAxis",
@@ -51,10 +53,158 @@ class _Plane(OpticalElement):
         return FancyArrowPatch(pts[0], pts[1], **style)
 
 
-class _ApertureStop(OpticalElement):
-    """An aperture stop that only allows light through its clear diameter."""
+class _Aperture(OpticalElement):
+    """A diaphragm with a centered clear aperture and a finite wall.
 
-    raise NotImplementedError
+    Rays through the opening continue unchanged. Rays hitting the wall are clipped to the
+    nearest aperture edge while retaining their incoming direction.
+    """
+
+    def __init__(
+        self,
+        position: PositionLike | OpticalElement = ORIGIN,
+        clear_diameter: float = 1.0,
+        size: float = 1.0,
+        angle: float = 0.0,
+        **kwargs,
+    ):
+        """
+        Parameters
+        ----------
+        position : PositionLike or OpticalElement
+            Center position of the diaphragm. If an OpticalElement is provided, its
+            center is used. Default is the origin (0, 0).
+        clear_diameter : float, optional
+            Diameter of the clear aperture. Default is 1.0.
+        size : float, optional
+            Total length of the diaphragm along its surface. Default is 1.0.
+        angle : float, optional
+            Rotation angle in degrees. Default is 0.0, resulting in a vertical diaphragm.
+        """
+        clear_diameter = float(clear_diameter)
+        size = float(size)
+        if clear_diameter < 0:
+            raise ValueError("Aperture diameter must be non-negative.")
+        if size < clear_diameter:
+            raise ValueError("Diaphragm size must be at least the aperture diameter.")
+
+        kwargs.setdefault("linestyle", "-")
+        kwargs.setdefault("color", "gray")
+        self.clear_diameter: float = clear_diameter
+        """The diameter of the clear aperture (the hole) in the diaphragm."""
+
+        super().__init__(position, size, angle, **kwargs)
+
+    def _get_local_points(self):
+        half_size = self._size / 2
+        half_diameter = self.clear_diameter / 2
+        return np.array(
+            [
+                [0, -half_size],
+                [0, -half_diameter],
+                [0, half_diameter],
+                [0, half_size],
+            ]
+        )
+
+    def _get_mpl_artist(self):
+        points = self._get_critical_points()
+        path = MplPath(
+            points,
+            [
+                MplPath.MOVETO,
+                MplPath.LINETO,
+                MplPath.MOVETO,
+                MplPath.LINETO,
+            ],
+        )
+        return PathPatch(path, fill=False, **self._style)
+
+    def _get_intersection_path(
+        self,
+        ray_origin: PositionLike,
+        ray_direction: VectorLike,
+    ) -> list[Position] | None:
+        ray_origin = np.asarray(ray_origin, dtype=float)
+        ray_direction = np.asarray(ray_direction, dtype=float)
+        normal = self.get_normal_vector()
+        denominator = np.dot(ray_direction, normal)
+        if np.isclose(denominator, 0):
+            return None
+
+        distance = np.dot(self.center - ray_origin, normal) / denominator
+        if distance < 1e-9:
+            return None
+
+        intersection = ray_origin + distance * ray_direction
+        surface_coordinate = np.dot(
+            intersection - self.center, self.get_direction_vector()
+        )
+        if abs(surface_coordinate) > self._size / 2:
+            return [intersection]
+        if abs(surface_coordinate) <= self.clear_diameter / 2:
+            return [intersection]
+
+        aperture_edge = (
+            self.center
+            + np.sign(surface_coordinate)
+            * (self.clear_diameter / 2)
+            * self.get_direction_vector()
+        )
+        return [intersection, aperture_edge]
+
+    def _intersect(
+        self, ray_origin: PositionLike, ray_direction: VectorLike
+    ) -> Position | None:
+        path = self._get_intersection_path(ray_origin, ray_direction)
+        return None if path is None else path[-1]
+
+    def _trace_ray(
+        self,
+        ray_origin: PositionLike,
+        ray_direction: VectorLike,
+        next_element_center: PositionLike | None = None,
+        preserve_direction: bool = False,
+    ) -> tuple[list[Position], Vector] | None:
+        path = self._get_intersection_path(ray_origin, ray_direction)
+        if path is None:
+            return None
+
+        if preserve_direction or len(path) == 1:
+            direction: Vector = np.asarray(ray_direction, dtype=float)
+        else:
+            direction = path[-1] - np.asarray(ray_origin, dtype=float)
+        direction = direction / np.linalg.norm(direction)
+        return path, direction
+
+    def _blocks_beam(self, ray_origins, ray_directions) -> bool:
+        coordinates = []
+        normal = self.get_normal_vector()
+        tangent = self.get_direction_vector()
+        for origin, direction in zip(ray_origins, ray_directions):
+            origin = np.asarray(origin, dtype=float)
+            direction = np.asarray(direction, dtype=float)
+            denominator = np.dot(direction, normal)
+            if np.isclose(denominator, 0):
+                return False
+
+            distance = np.dot(self.center - origin, normal) / denominator
+            if distance < 1e-9:
+                return False
+
+            intersection = origin + distance * direction
+            coordinates.append(np.dot(intersection - self.center, tangent))
+
+        lower, upper = sorted(coordinates)
+        half_size = self.size / 2
+        half_aperture = self.clear_diameter / 2
+        beam_within_wall = lower >= -half_size and upper <= half_size
+        beam_misses_opening = upper < -half_aperture or lower > half_aperture
+        return beam_within_wall and beam_misses_opening
+
+    def scale(self, scale_factor, about_point=None):
+        self.clear_diameter *= scale_factor
+        return super().scale(scale_factor, about_point)
 
 
 class _Point(OpticalElement):
